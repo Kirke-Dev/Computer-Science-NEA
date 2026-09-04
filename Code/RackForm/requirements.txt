@@ -1,5 +1,4 @@
 numpy >= 1.26
 mediapipe == 0.10.14
-opencv-python
-pandas
-imageio-ffmpeg
+opencv-python>=4.8.0
+PyYAML>=6.0.0

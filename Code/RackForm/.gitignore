@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+venv/
+
+# Data / Videos
+data/sessions/*.mp4
+data/sessions/*.db
+data/sessions/*.json
+*.avi
+
+# Prototype throwaways
+prototypes/__pycache__/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
