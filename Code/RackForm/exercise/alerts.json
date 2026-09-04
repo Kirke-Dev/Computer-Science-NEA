@@ -1,0 +1,33 @@
+ 
+  {
+    "alert_patterns": {
+    "DANGER": {
+      "led": "flashing_red",
+      "buzzer": true,
+      "tts": true,
+      "oled": true,
+      "cooldown": 0
+    },
+    "INVALID": {
+      "led": "yellow",
+      "buzzer": false,
+      "tts": true,
+      "oled": true,
+      "cooldown": 3
+    },
+    "FORM": {
+      "led": "orange",
+      "buzzer": false,
+      "tts": true,
+      "oled": true,
+      "cooldown": 2
+    },
+    "FATIGUE": {
+      "led": "blue",
+      "buzzer": false,
+      "tts": true,
+      "oled": true,
+      "cooldown": 5
+    }
+  }
+}

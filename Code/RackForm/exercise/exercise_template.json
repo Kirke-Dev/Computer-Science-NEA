@@ -1,0 +1,53 @@
+{
+  "name": "Exercise Name",
+  "id": "exercise_id",
+  
+  "state_machine": {
+    "start_phase": "eccentric",
+    "start_threshold": 160.0,
+    "start_buffer": 5.0,
+    "turnaround_threshold": 85.0,
+    "min_rep_duration": 1.5,
+    
+    "states": {
+      "entry": {
+        "guard": ["knee_left < 160"]
+      },
+      "eccentric": {
+        "guard": "hip_left < 90"
+      },
+      "lockout": {
+        "guard": "hip_left < 85"
+      },
+      "concentric": {
+        "guard": "hip_left > 85"
+      }
+    },
+    
+    "timeouts": {
+      "eccentric": 8.0,
+      "timeout": 4.0,
+      "concentric": 10.0
+    }
+  },
+  
+  "angles": {
+    "angle_name": {
+      "points": [23, 25, 27]
+    }
+  },
+  
+  "thresholds": {
+    "angle_name": {
+      "min": 90,
+      "max": null,
+      "message": "Feedback message to user",
+      "severity": "FORM",
+      "personalised": {
+        "source": "reference_angle_name",
+        "offset": 5,
+        "default": 90
+      }
+    }
+  }
+}
