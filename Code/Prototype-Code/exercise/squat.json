@@ -1,0 +1,44 @@
+{
+  "name": "Back Squat",
+  "id": "0",
+  
+"angles": {
+    "knee_left": {
+      "points": [23, 25, 27],
+      "display_name": "Left Knee"
+    },
+    "knee_right": {
+      "points": [24, 26, 28],
+      "display_name": "Right Knee"
+    },
+    "hip_left": {
+      "points": [11, 23, 25],
+      "display_name": "Left Hip"
+    },
+    "hip_right": {
+      "points": [12, 24, 26],
+      "display_name": "Right Hip"
+    },
+    "back": {
+      "points": [11, 23, 27],
+      "display_name": "Torso Angle"
+    }
+  },
+  "thresholds": {
+    "knee_left": {
+      "min": 90,
+      "message": "Squat deeper",
+      "severity": "FORM"
+    },
+    "hip_left": {
+      "min": 80,
+      "message": "Hips below parallel",
+      "severity": "FORM"
+    },
+    "back": {
+      "max": 45,
+      "message": "Keep your chest up",
+      "severity": "DANGER"
+    }
+  }
+}
