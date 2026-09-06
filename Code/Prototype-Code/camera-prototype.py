@@ -97,7 +97,7 @@ while True:
     results = get_results(rgb_frame, pose)
     draw_pose(results)
     # Limit console output so angles are reported at most once every two seconds.
-    if now - last_time >= 2.0:
+    if now - last_time >= 1.0:
         print(
             f"Left Arm Angle: {get_landmark_angles(results.pose_landmarks, LANDMARKS[0])}"
         )
