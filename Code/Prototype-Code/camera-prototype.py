@@ -13,9 +13,7 @@ mp_drawing_styles = mp.solutions.drawing_styles
 # Landmark triplets for the left and right shoulder-elbow-wrist angles.
 LANDMARKS = [[11, 13, 15], [12, 14, 16]]
 
-# Number-key labels for the structured pose test list. Press the matching
-# key immediately before performing each pose so the CSV log can be split
-# and analysed by pose afterwards (dropout rate, angle standard deviation).
+# Number-key labels for the structured pose test list.
 POSE_LABELS = {
     ord("1"): "side_sagittal_swing",
     ord("2"): "side_frontal_swing",
@@ -103,9 +101,7 @@ def draw_pose(frame, results, pose_label):
             mp_pose.POSE_CONNECTIONS,
             landmark_drawing_spec=mp_drawing_styles.get_default_pose_landmarks_style(),
         )
-    # Burn the active pose label into the frame so it stays aligned with the
-    # video during later review, without needing to cross-reference timestamps
-    # against a separate log or terminal scrollback.
+    # Burn the active pose label into the frame so it stays aligned with the video during later review
     cv2.putText(
         annotated_frame,
         pose_label,
@@ -142,13 +138,7 @@ def open_angle_log(path="angle_log.csv"):
 def log_frame(
     csv_writer, timestamp, pose_label, pose_landmarks, left_angle, right_angle
 ):
-    """Write one row of angle + visibility data for the current frame.
-
-    Logged at full camera frame rate (not throttled) so jitter during a
-    held pose can be measured afterwards as a standard deviation, and
-    dropout rate can be measured as the proportion of None angles per
-    pose_label, rather than being estimated from a handful of samples.
-    """
+    """Write one row of angle + visibility data for the current frame."""
     csv_writer.writerow(
         [
             timestamp,
