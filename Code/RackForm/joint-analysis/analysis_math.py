@@ -1,7 +1,7 @@
 import numpy as np
 import math
 
-def calculate_angles(a, b, c):
+def calculate_angle(a, b, c):
     """Calculate the angle between 3 landmarks, with b as the vertex."""
     ba = np.array([a.x - b.x, a.y - b.y, a.z - b.z])
     bc = np.array([c.x - b.x, c.y - b.y, c.z - b.z])

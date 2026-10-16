@@ -15,8 +15,6 @@ def parse_file(file):
     return [name, ex_id, state_machine, angles, thresholds]
     
 
-
-
 def load_exercise(filename):
     exercise_file = load_file(filename)
     parsed_file = parse_file(exercise_file)
