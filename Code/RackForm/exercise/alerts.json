@@ -1,5 +1,4 @@
- 
-  {
+{
     "alert_patterns": {
     "DANGER": {
       "led": "flashing_red",
