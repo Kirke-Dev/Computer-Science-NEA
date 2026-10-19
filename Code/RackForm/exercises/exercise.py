@@ -2,10 +2,9 @@ import json
 import math
 import numpy as np
 class RepStateMachine:
-    def __init__(self, start_phase, start_buffer, min_rep_duration, states, timeouts):
+    def __init__(self, start_phase, min_rep_duration, states, timeouts):
         self.start_phase = start_phase
         self.states = states
-        self.start_buffer = start_buffer
         self.min_rep_duration = min_rep_duration
         self.timeouts = timeouts
 
@@ -30,15 +29,41 @@ class Angle:
             
 
 class Threshold:
-    """NEED TO DEAL WITH MESSAGE MIN MAX ISSUE"""
-    def __init__(self, angle_name, minimum, maximum, message, severity, personalisation):
-        self.name = angle_name
-        self.min = minimum
-        self.max = maximum
-        self.severity = severity
-        self.message = message
+    def __init__(self, name, angle_name, value, type, message, severity, personalisation):
+        self.__name = name
+        self.__value = value
+        self.__type = type
+        self.__severity = severity
+        self.__angle_name = angle_name
+        self.__message = message
         self.personalisation_vals = personalisation
 
+    def get_value(self):
+        return self.__value
+
+    def get_type(self):
+        return self.__type
+    
+    def get_severity(self):
+        return self.__severity
+
+    def get_message(self):
+        return self.__message
+
+    def get_angle_val(self, angle_dict):
+        '''Returns the value of the angle in this threshold. returns none if the angle is not found'''
+        try:
+            return angle_dict[self.angle_name]
+        except KeyError:
+            return
+
+    def exceeded(self, angle_val):
+        '''checks if threshold is exceeded. returns True if so'''
+        if self.__type == 'min':
+            return angle_val > self.__value
+        elif self.__type == 'max':
+            return angle_val < self.__value
+    
 
 class Exercise:
     '''Defines a general template for each exercise to adopt'''
@@ -49,10 +74,10 @@ class Exercise:
         angle_names = list(angles)
         self.angles = []
         for name in angle_names:
-            values = angles['name']
+            values = angles[name]
             self.angles.append(Angle(name, values['start_value'], values['landmarks']))
         threshold_names = list(thresholds)
         self.thresholds = []
         for name in threshold_names:
             values = thresholds[name]
-            self.thresholds.append(Threshold(values['angle_name'], values['min'], values['max'], values['message'], values['severity'], values['personalised']))
+            self.thresholds.append(Threshold(name, values['angle_name'], values['value'], values['type'], values['message'], values['severity'], values['personalised']))

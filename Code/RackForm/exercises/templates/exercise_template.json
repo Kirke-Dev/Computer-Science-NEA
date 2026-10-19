@@ -45,11 +45,10 @@
 
   "thresholds": {
     "threshold_1": {
-      "angle_name": "name",
-      "min": 90,
-      "max": null,
-      "min_message": "Feedback message to user",
-      "max_message": null,
+      "angle_name": "angle_1",
+      "value": 180,
+      "type": "max",
+      "message": "Watch ya bum", 
       "severity": "FORM",
       "personalised": {
         "source": "reference_angle_name",
@@ -58,11 +57,10 @@
       }
     },
     "threshold_2": {
-      "angle_name": "name",
-      "min": 90,
-      "max": null,
-      "min_message": "Feedback message to user",
-      "max_message": null,
+      "angle_name": "angle_2",
+      "value": 90,
+      "type": "min",
+      "message": "Watch ya bum", 
       "severity": "FORM",
       "personalised": {
         "source": "reference_angle_name",

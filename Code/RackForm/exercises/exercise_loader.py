@@ -1,5 +1,5 @@
 import json
-from exercise import Exercise
+from .exercise import Exercise
 
 def load_file(filename):
     with open(filename) as file:
