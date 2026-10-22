@@ -2,12 +2,28 @@
   "name": "Exercise Name",
   "id": "exercise_id",
 
+    "angles": {
+      "angle_1": {
+      "start_value": 160,
+      "landmarks": [23, 25, 27]
+    },
+    "angle_2": {
+      "start_value": 160,
+      "landmarks": [23, 25, 27]
+    },
+    "angle_3": {
+      
+      "start_value": 160,
+      "landmarks": [23, 25, 27]
+    }
+  },
+
   "state_machine": {
     "start_phase": "eccentric",
     "min_rep_duration": 1.5,
 
     "states": {
-      "entry": {
+      "idle": {
         "guards": ["knee_left < 160"]
       },
       "eccentric": {
@@ -25,21 +41,6 @@
       "eccentric": 8.0,
       "lockout": 4.0,
       "concentric": 10.0
-    }
-  },
-
-  "angles": {
-    "angle_1": {
-      "start_value": 160,
-      "landmarks": [23, 25, 27]
-    },
-    "angle_2": {
-      "start_value": 160,
-      "landmarks": [23, 25, 27]
-    },
-    "angle_3": {
-      "start_value": 160,
-      "landmarks": [23, 25, 27]
     }
   },
 

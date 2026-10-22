@@ -1,0 +1,102 @@
+{
+  "name": "Bicep Curl",
+  "id": 1,
+
+  "angles": {
+    "left_arm": {
+      "start_value": 150,
+      "landmarks": [11, 13, 15]
+    },
+    "right_arm": {
+      "start_value": 150,
+      "landmarks": [12, 14, 16]
+    },
+    "left_upper_arm": {
+      "start_value": 170,
+      "landmarks": [23, 11, 13]
+    },
+    "right_upper_arm": {
+      "start_value": 170,
+      "landmarks": [24, 12, 14]
+    },
+    "left_back": {
+      "start_value": 175,
+      "landmarks": [11, 23, 25]
+    },
+    "right_back": {
+      "start_value": 175,
+      "landmarks": [12, 24, 26]
+    }
+  },
+
+  "state_machine": {
+    "start_phase": "concentric",
+    "min_rep_duration": 1.5,
+
+    "states": {
+      "idle": {
+        "guards": ["left_arm > 150", "right_arm > 150"]
+      },
+      "concentric": {
+        "guards": ["left_arm < 140", "right_arm < 140"]
+      },
+      "lockout": {
+        "guards": ["left_arm < 70", "right_arm < 70"]
+      },
+      "eccentric": {
+        "guards": ["left_arm > 80", "right_arm > 80"]
+      }
+    }
+  },
+
+  "thresholds": {
+    "threshold_1": {
+      "angle_name": "left_back",
+      "value": 160,
+      "type": "min",
+      "message": "Stand tall - don't lean back to lift the weight",
+      "severity": "FORM",
+      "personalised": {
+        "source": "left_back",
+        "offset": -15,
+        "default": 165
+      }
+    },
+    "threshold_2": {
+      "angle_name": "right_back",
+      "value": 160,
+      "type": "min",
+      "message": "Stand tall - don't lean back to lift the weight",
+      "severity": "FORM",
+      "personalised": {
+        "source": "right_back",
+        "offset": -15,
+        "default": 165
+      }
+    },
+    "threshold_3": {
+      "angle_name": "left_upper_arm",
+      "value": 150,
+      "type": "min",
+      "message": "Keep your left elbow pinned to your side",
+      "severity": "FORM",
+      "personalised": {
+        "source": "left_upper_arm",
+        "offset": -20,
+        "default": 155
+      }
+    },
+    "threshold_4": {
+      "angle_name": "right_upper_arm",
+      "value": 150,
+      "type": "min",
+      "message": "Keep your right elbow pinned to your side",
+      "severity": "FORM",
+      "personalised": {
+        "source": "right_upper_arm",
+        "offset": -20,
+        "default": 155
+      }
+    }
+  }
+}

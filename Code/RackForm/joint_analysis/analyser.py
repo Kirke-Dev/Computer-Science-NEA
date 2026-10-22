@@ -22,6 +22,7 @@ class Analyser():
         """Update the dictionary of angles and their smoothed values."""
         for angle, i in enumerate(self.__angles):
             landmarks = angle.get_landmarks()
+            smooth_value = None
             if angle.is_visible():
                 raw_value = calculate_angle(
                     self.__results.landmark[landmarks[0]],
