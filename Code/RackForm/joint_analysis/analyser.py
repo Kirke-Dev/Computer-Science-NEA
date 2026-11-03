@@ -31,15 +31,6 @@ class Analyser():
                 )
                 smooth_value = self.__filters[i].smooth(raw_value)
             self.__stored_angles[angle.name] = smooth_value
-
-    def check_thresholds(self):
-        '''checks each threshold to see if it has been exceeded. returns a 2D array of exceeded thresholds in the form [[severity, message],[severity, message]...+]'''
-        exceeded_thresholds = []
-        for threshold in self.__exercise.thresholds:
-             value = threshold.get_angle_val(self.__stored_angles)
-             if threshold.exceeded(value):
-                  exceeded_thresholds.append([threshold.get_severity(), threshold.get_message()])
-        return exceeded_thresholds
                       
 
     

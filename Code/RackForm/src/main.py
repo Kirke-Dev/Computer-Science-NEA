@@ -74,8 +74,6 @@ def main():
     cv2.destroyAllWindows()
     model.close()
 
-
-
 main()
 
 

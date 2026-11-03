@@ -1,6 +1,6 @@
-from state_machine import RepStateMachine
-from threshold import Threshold
-from angle import Angle
+from .threshold import Threshold
+from .angle import Angle
+from .state_machine import *
 
 class Exercise:
     '''Defines a general template for each exercise to adopt'''
@@ -18,3 +18,14 @@ class Exercise:
         for name in threshold_names:
             values = thresholds[name]
             self.thresholds.append(Threshold(name, values['angle_name'], values['value'], values['type'], values['message'], values['severity'], values['personalised']))
+
+    def check_thresholds(self):
+        '''checks each threshold to see if it has been exceeded. returns a 2D array of exceeded thresholds in the form [[severity, message],[severity, message]...+]'''
+        exceeded_thresholds = []
+        for threshold in self.thresholds:
+             value = threshold.get_angle_val(self.__stored_angles)
+             if threshold.exceeded(value):
+                  exceeded_thresholds.append([threshold.get_severity(), threshold.get_message()])
+        return exceeded_thresholds
+
+                      
