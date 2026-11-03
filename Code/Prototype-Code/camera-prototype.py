@@ -3,6 +3,8 @@ import mediapipe as mp
 import numpy as np
 import time
 import math
+import numpy as np
+import time
 
 mp_pose = mp.solutions.pose
 mp_drawing = mp.solutions.drawing_utils
@@ -96,7 +98,7 @@ while True:
     rgb_frame = cv2.flip(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), 1)
     results = get_results(rgb_frame, pose)
     draw_pose(results)
-    # Limit console output so angles are reported at most once every two seconds.
+    # Limit console output so angles are reported at most once every second.
     if now - last_time >= 1.0:
         print(
             f"Left Arm Angle: {get_landmark_angles(results.pose_landmarks, LANDMARKS[0])}"
