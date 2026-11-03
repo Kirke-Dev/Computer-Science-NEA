@@ -1,0 +1,73 @@
+{
+  "name": "Exercise Name",
+  "id": "exercise_id",
+
+    "angles": {
+      "angle_1": {
+      "start_value": 160,
+      "landmarks": [23, 25, 27]
+    },
+    "angle_2": {
+      "start_value": 160,
+      "landmarks": [23, 25, 27]
+    },
+    "angle_3": {
+      
+      "start_value": 160,
+      "landmarks": [23, 25, 27]
+    }
+  },
+
+  "state_machine": {
+    "start_phase": "eccentric",
+    "min_rep_duration": 1.5,
+
+    "states": {
+      "idle": {
+        "guards": ["knee_left < 160"]
+      },
+      "eccentric": {
+        "guards": ["hip_left < 90"]
+      },
+      "lockout": {
+        "guards": ["hip_left < 85"]
+      },
+      "concentric": {
+        "guards": ["hip_left > 85"]
+      }
+    },
+
+    "timeouts": {
+      "eccentric": 8.0,
+      "lockout": 4.0,
+      "concentric": 10.0
+    }
+  },
+
+  "thresholds": {
+    "threshold_1": {
+      "angle_name": "angle_1",
+      "value": 180,
+      "type": "max",
+      "message": "Watch ya bum", 
+      "severity": "FORM",
+      "personalised": {
+        "source": "reference_angle_name",
+        "offset": 5,
+        "default": 90
+      }
+    },
+    "threshold_2": {
+      "angle_name": "angle_2",
+      "value": 90,
+      "type": "min",
+      "message": "Watch ya bum", 
+      "severity": "FORM",
+      "personalised": {
+        "source": "reference_angle_name",
+        "offset": 5,
+        "default": 90
+      }
+    }
+  }
+}
