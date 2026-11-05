@@ -35,12 +35,6 @@
       "concentric": {
         "guards": ["hip_left > 85"]
       }
-    },
-
-    "timeouts": {
-      "eccentric": 8.0,
-      "lockout": 4.0,
-      "concentric": 10.0
     }
   },
 

@@ -48,7 +48,7 @@ class RepStateMachine:
         self.current_state = new_state
         self.state_entry_time = now
 
-    def check_transition(self, angles: dict) -> None:
+    def update(self, angles: dict) -> None:
         '''takes as input a dictionary of the specific angles needed for the set of guards. checks if the angle thresholds have been exceeded for the next state, and if so, transition to it'''
         candidate_state = self.__next_state()
         guards = self.states[candidate_state]["guards"]
@@ -58,6 +58,9 @@ class RepStateMachine:
         for guard in parsed_guards:
             if guard["angle"] not in angles:
                 raise KeyError(f"angle '{guard['angle']}' required by '{candidate_state}' state not found in provided angles")
+            # if any angles have not been reliably seen, skip measurements for this frame
+            if angles[guard["angle"]] is None:
+                return
 
         # now perform an 'or' check to see if any of the guards are exceeded
         exceeded = False
