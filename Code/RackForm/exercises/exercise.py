@@ -1,33 +1,56 @@
-from .threshold import Threshold
+import time
+
 from .angle import Angle
-from .state_machine import *
+from .state_machine import RepStateMachine
+from .threshold import Threshold
+
 
 class Exercise:
-    """Defines a general template for each exercise to adopt
-    deals with all the Rep Counting, State Evalutation and Threshold Evaluation"""
+    """Define an exercise's joint angles, rep counting and form thresholds."""
+
     def __init__(self, name, ex_id, angles, state_machine, thresholds):
         self.name = name
         self.id = ex_id
-        self.state_machine = RepStateMachine(state_machine["start_phase"], state_machine["min_rep_duration"], state_machine["states"])
-        angle_names = list(angles)
-        self.angles = []
-        for name in angle_names:
-            values = angles[name]
-            self.angles.append(Angle(name, values['start_value'], values['landmarks']))
-        threshold_names = list(thresholds)
-        self.thresholds = []
-        for name in threshold_names:
-            values = thresholds[name]
-            self.thresholds.append(Threshold(name, values['angle_name'], values['value'], values['type'], values['message'], values['severity'], values['personalised']))
+        self.state_machine = RepStateMachine(
+            state_machine["start_phase"],
+            state_machine["min_rep_duration"],
+            state_machine["states"]
+        )
+        self.angles = [
+            Angle(
+                angle_name,
+                values["start_value"],
+                values["landmarks"],
+                values.get("min_visibility", 0.75)
+            )
+            for angle_name, values in angles.items()
+        ]
+        self.thresholds = [
+            Threshold(
+                threshold_name,
+                values.get("angle_name"),
+                values.get("value"),
+                values.get("type"),
+                values.get("message"),
+                values.get("severity"),
+                values.get("personalised"),
+                values.get("hysteresis", 0.0),
+                values.get("trigger_delay", 0.0)
+            )
+            for threshold_name, values in thresholds.items()
+        ]
 
-    def check_thresholds(self, angle_values):
-        """Takes the current smoothed value dictionary from the Analyser as input. Checks each threshold to see if it has been exceeded. returns an array of the exceeded thresholds"""
-        exceeded_thresholds = []
-        for threshold in self.thresholds:
-             value = threshold.get_angle_val(angle_values)
-             if value is not None and threshold.exceeded(value):
-                  exceeded_thresholds.append(threshold)
-        return exceeded_thresholds
+    def check_thresholds(self, angle_values, timestamp=None):
+        """Return thresholds active at this sample time."""
+        current_time = time.monotonic() if timestamp is None else timestamp
+        return [
+            threshold
+            for threshold in self.thresholds
+            if threshold.update(
+                threshold.get_angle_val(angle_values),
+                current_time
+            )
+        ]
 
     @property
     def current_state(self):
@@ -38,9 +61,5 @@ class Exercise:
         return len(self.state_machine.reps)
 
     def update_state_machine(self, angle_values):
-        '''Given the stored angles from the Analyser Updates the State Machine to count the reps and track states'''
+        """Update the state machine using the latest measured angles."""
         self.state_machine.update(angle_values)
-    
-
-
-                      

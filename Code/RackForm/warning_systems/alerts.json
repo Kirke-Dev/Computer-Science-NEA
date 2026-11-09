@@ -3,36 +3,36 @@
     "DANGER": 0,
     "FORM": 1,
     "INVALID": 2,
-    "FATIGUE": 3 
+    "FATIGUE": 3
   },
-    "alert_patterns": {
+  "alert_patterns": {
     "DANGER": {
       "led": "flashing_red",
       "buzzer": true,
       "tts": true,
       "oled": true,
-      "cooldown": 0
+      "timeout": 0
     },
     "FORM": {
       "led": "orange",
       "buzzer": false,
       "tts": true,
       "oled": true,
-      "cooldown": 2
+      "timeout": 2
     },
     "INVALID": {
       "led": "yellow",
       "buzzer": false,
       "tts": true,
       "oled": true,
-      "cooldown": 3
+      "timeout": 3
     },
     "FATIGUE": {
       "led": "blue",
       "buzzer": false,
       "tts": true,
       "oled": true,
-      "cooldown": 5
+      "timeout": 5
     }
   }
 }

@@ -11,20 +11,13 @@ class Analyser:
         self,
         model,
         angles,
-        frame_width=640,
-        frame_height=480,
         filter_beta=0.02,
         filter_min_cutoff=1.0,
         filter_d_cutoff=1.0
     ):
-        if frame_width <= 0 or frame_height <= 0:
-            raise ValueError("Frame dimensions must be positive")
-
         self.__model = model
         self.__angles = angles
         self.__results = None
-        self.__frame_width = int(frame_width)
-        self.__frame_height = int(frame_height)
         self.__stored_angles = {
             angle.name: angle.get_start_value()
             for angle in self.__angles
@@ -47,42 +40,43 @@ class Analyser:
         return self.__stored_angles.copy()
 
     def update_results(self, rgb_frame):
-        """Process a frame and update the image dimensions when available."""
-        if rgb_frame is not None:
-            frame_shape = getattr(rgb_frame, "shape", None)
-            if frame_shape is None or len(frame_shape) < 2:
-                raise ValueError("rgb_frame must be an image with a shape")
-
-            frame_height, frame_width = frame_shape[:2]
-            if frame_width <= 0 or frame_height <= 0:
-                raise ValueError("Frame dimensions must be positive")
-
-            self.__frame_width = int(frame_width)
-            self.__frame_height = int(frame_height)
-
+        """Run pose estimation on an RGB frame."""
         self.__results = self.__model.process(rgb_frame)
 
     def get_angle_values(self):
-        """Calculate filtered 3D angles.
+        """Calculate filtered 3D angles from MediaPipe world landmarks.
 
-        Return None for unavailable or invalid measurements.
+        Normalised image landmarks are used only for visibility checks. A
+        missing or low-confidence measurement returns None rather than a
+        potentially misleading angle.
         """
-        pose_landmarks = getattr(self.__results, "pose_landmarks", None)
+        image_landmarks = getattr(self.__results, "pose_landmarks", None)
+        world_landmarks = getattr(
+            self.__results,
+            "pose_world_landmarks",
+            None
+        )
         sample_time = time.monotonic()
 
         for index, angle in enumerate(self.__angles):
             filtered_value = None
 
-            if pose_landmarks and angle.is_visible(pose_landmarks):
-                landmarks = pose_landmarks.landmark
+            if (
+                image_landmarks is not None
+                and world_landmarks is not None
+                and angle.is_visible(image_landmarks)
+            ):
+                landmarks = world_landmarks.landmark
                 landmark_indices = angle.get_landmarks()
-                raw_value = calculate_angle(
-                    landmarks[landmark_indices[0]],
-                    landmarks[landmark_indices[1]],
-                    landmarks[landmark_indices[2]],
-                    self.__frame_width,
-                    self.__frame_height
-                )
+
+                try:
+                    raw_value = calculate_angle(
+                        landmarks[landmark_indices[0]],
+                        landmarks[landmark_indices[1]],
+                        landmarks[landmark_indices[2]]
+                    )
+                except IndexError:
+                    raw_value = None
 
                 if raw_value is not None:
                     filtered_value = self.__filters[index].smooth(

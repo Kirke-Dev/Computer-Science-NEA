@@ -1,20 +1,21 @@
 import json
-from .warning_system import Warning_System
+
+from .warning_system import WarningSystem
+
 
 def load_file(filename):
-    with open(filename) as file:
-        file = json.load(file)
-    return file
+    """Load the warning-system configuration from JSON."""
+    with open(filename, encoding="utf-8") as file:
+        return json.load(file)
+
 
 def parse_warning_file(file):
-    alert_values = file[alert_values]
-    alert_patterns = file[alert_patterns]  
-    return [alert_values, alert_patterns]
+    """Extract the severity rankings and alert patterns."""
+    return file["alert_values"], file["alert_patterns"]
+
 
 def load_warning_systems(filename):
+    """Load and return a configured WarningSystem instance."""
     alerts_file = load_file(filename)
     parsed_file = parse_warning_file(alerts_file)
-    Warning_System(*parsed_file)
-    
-
-
+    return WarningSystem(*parsed_file)

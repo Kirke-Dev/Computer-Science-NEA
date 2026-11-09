@@ -124,24 +124,39 @@ def load_components(exercise_argument):
 class FakePoseModel:
     """Provide simulated MediaPipe-like landmarks for analyser tests."""
 
-    def __init__(self, pose_detected=True):
+    def __init__(self, pose_detected=True, visibility=1.0):
         self.pose_detected = pose_detected
+        self.visibility = visibility
 
     def process(self, _frame):
         if not self.pose_detected:
-            return SimpleNamespace(pose_landmarks=None)
+            return SimpleNamespace(
+                pose_landmarks=None,
+                pose_world_landmarks=None
+            )
 
-        landmarks = [
+        image_landmarks = [
             SimpleNamespace(
                 x=0.02 * index,
                 y=0.015 * ((index * index) % 11),
                 z=0.01 * ((index * 3) % 7),
-                visibility=1.0
+                visibility=self.visibility
             )
             for index in range(33)
         ]
-        pose_landmarks = SimpleNamespace(landmark=landmarks)
-        return SimpleNamespace(pose_landmarks=pose_landmarks)
+        world_landmarks = [
+            SimpleNamespace(
+                x=0.01 * index,
+                y=0.02 * ((index * index) % 13),
+                z=0.015 * ((index * 7) % 11),
+                visibility=self.visibility
+            )
+            for index in range(33)
+        ]
+        return SimpleNamespace(
+            pose_landmarks=SimpleNamespace(landmark=image_landmarks),
+            pose_world_landmarks=SimpleNamespace(landmark=world_landmarks)
+        )
 
 
 def test_analyser(exercise):
@@ -168,68 +183,55 @@ def test_analyser(exercise):
             "Analyser should return None when no pose is detected"
         )
 
-    print("[PASS] Analyser: angle calculation, filtering and no-pose handling")
+    low_confidence_analyser = Analyser(
+        FakePoseModel(visibility=0.74),
+        exercise.angles
+    )
+    low_confidence_analyser.update_results(None)
+    low_confidence_values = low_confidence_analyser.get_angle_values()
+    if any(value is not None for value in low_confidence_values.values()):
+        raise AssertionError(
+            "Analyser should reject landmarks below 0.75 visibility"
+        )
+
+    print(
+        "[PASS] Analyser: world landmarks, visibility confidence, "
+        "filtering and missing-pose handling"
+    )
 
 
-def test_angle_scaling():
-    """Test image-dimension scaling and the use of the depth coordinate."""
+def test_world_angle_calculation():
+    """Test 3D angle calculation directly from world coordinates."""
     import math
 
     from joint_analysis.analysis_math import calculate_angle
 
-    width = 640
-    height = 480
-
-    # These points form an angle of approximately 116.565 degrees in pixels.
-    point_a = SimpleNamespace(
-        x=100 / width,
-        y=100 / height,
-        z=0.0
-    )
-    point_b = SimpleNamespace(
-        x=100 / width,
-        y=200 / height,
-        z=0.0
-    )
-    point_c = SimpleNamespace(
-        x=200 / width,
-        y=250 / height,
-        z=0.0
-    )
-    angle = calculate_angle(point_a, point_b, point_c, width, height)
-    if not math.isclose(angle, 116.565, abs_tol=0.01):
-        raise AssertionError(
-            f"Image-scaled angle was incorrect: {angle}"
-        )
-
-    # This right angle exists across X and Z, so it tests the 3D component.
-    depth_point = SimpleNamespace(x=0.0, y=0.0, z=100 / width)
+    point_a = SimpleNamespace(x=0.1, y=0.0, z=0.0)
     vertex = SimpleNamespace(x=0.0, y=0.0, z=0.0)
-    horizontal_point = SimpleNamespace(
-        x=100 / width,
-        y=0.0,
-        z=0.0
-    )
-    depth_angle = calculate_angle(
-        depth_point,
-        vertex,
-        horizontal_point,
-        width,
-        height
-    )
-    if not math.isclose(depth_angle, 90.0, abs_tol=0.01):
+    point_c = SimpleNamespace(x=0.0, y=0.0, z=0.1)
+    angle = calculate_angle(point_a, vertex, point_c)
+    if not math.isclose(angle, 90.0, abs_tol=0.01):
         raise AssertionError(
-            f"3D depth component was not included: {depth_angle}"
+            f"World-coordinate 3D angle was incorrect: {angle}"
         )
 
-    print("[PASS] Angle calculation: image scaling and 3D depth")
+    coincident_angle = calculate_angle(vertex, vertex, point_c)
+    if coincident_angle is not None:
+        raise AssertionError(
+            "Coincident landmarks should not produce an angle"
+        )
+
+    print("[PASS] Angle calculation: unscaled 3D world coordinates")
 
 
-def get_guard_groups(state_config):
-    """Return guard groups, converting the older format when necessary."""
-    if "guard_groups" in state_config:
+def get_guard_groups(state_name, state_config):
+    """Return the guard groups required by the state configuration."""
+    try:
         return state_config["guard_groups"]
-    return [[guard] for guard in state_config.get("guards", [])]
+    except KeyError as error:
+        raise KeyError(
+            f"State '{state_name}' must define 'guard_groups'"
+        ) from error
 
 
 def set_guard_value(values, guard):
@@ -262,7 +264,7 @@ def make_angles(exercise, exercise_data, target_state):
             raise ValueError(f"Unknown threshold type: {threshold['type']}")
 
     state_config = exercise_data["state_machine"]["states"][target_state]
-    guard_groups = get_guard_groups(state_config)
+    guard_groups = get_guard_groups(target_state, state_config)
     if not guard_groups:
         raise ValueError(f"State '{target_state}' has no guard groups")
 
@@ -312,7 +314,7 @@ def test_guard_group_logic(exercise_data):
     state_machine_data = exercise_data["state_machine"]
     first_phase = state_machine_data["start_phase"]
     state_config = state_machine_data["states"][first_phase]
-    guard_groups = get_guard_groups(state_config)
+    guard_groups = get_guard_groups(first_phase, state_config)
     if not guard_groups:
         raise AssertionError("Exercise has no guard groups")
 
@@ -332,19 +334,29 @@ def test_guard_group_logic(exercise_data):
             "A complete visible-side group did not trigger the exercise"
         )
 
-    # Keep older templates working: each legacy guard remains an OR option.
-    legacy_machine = RepStateMachine(
-        "concentric",
-        1.5,
-        {
-            "concentric": {
-                "guards": ["left_arm < 100", "right_arm < 100"]
-            }
+    # The old single-guard format must be rejected; all states now require
+    # explicit guard groups.
+    legacy_config = {
+        "concentric": {
+            "guards": ["left_arm < 100", "right_arm < 100"]
         }
+    }
+    unsupported_format_machine = RepStateMachine(
+        "concentric", 1.5, legacy_config
     )
-    legacy_machine.update({"left_arm": None, "right_arm": 80})
-    if legacy_machine.current_state != "concentric":
-        raise AssertionError("Legacy guard format is no longer supported")
+    try:
+        unsupported_format_machine.update(
+            {"left_arm": None, "right_arm": 80}
+        )
+    except KeyError as error:
+        if "guard_groups" not in str(error):
+            raise AssertionError(
+                "Legacy guard configuration raised an unexpected error"
+            ) from error
+    else:
+        raise AssertionError(
+            "Legacy 'guards' configuration should be rejected"
+        )
 
     print(
         "[PASS] Guard groups: AND within groups, OR between groups, "
@@ -375,15 +387,16 @@ def run_demo(exercise, exercise_data, warning_system, delay):
 
     print("\nRunning scripted tests (no webcam required).")
     test_analyser(exercise)
-    test_angle_scaling()
+    test_world_angle_calculation()
     test_guard_group_logic(exercise_data)
 
     state_machine = exercise.state_machine
     targets = get_state_sequence(state_machine)
     print("\nState transitions:")
-    previous_alert = None
     final_thresholds = []
     final_alert = None
+    final_angle_values = None
+    demo_timestamp = 0.0
 
     for step, target_state in enumerate(targets, start=1):
         angle_values = make_angles(exercise, exercise_data, target_state)
@@ -396,15 +409,18 @@ def run_demo(exercise, exercise_data, warning_system, delay):
                 f"{state_machine.current_state}"
             )
 
-        final_thresholds = exercise.check_thresholds(angle_values)
-        final_alert = warning_system.alert(final_thresholds)
-        if final_alert is None:
-            alert_key = None
-        else:
-            alert_key = (final_alert["severity"], final_alert["message"])
-            if alert_key != previous_alert:
-                print(f"  Alert [{alert_key[0]}]: {alert_key[1]}")
-        previous_alert = alert_key
+        final_angle_values = angle_values
+        final_thresholds = exercise.check_thresholds(
+            angle_values,
+            timestamp=demo_timestamp
+        )
+        triggered_alert = warning_system.alert(final_thresholds)
+        final_alert = warning_system.current_alert
+        if triggered_alert is not None:
+            print(
+                f"  Alert [{triggered_alert['severity']}]: "
+                f"{triggered_alert['message']}"
+            )
 
         print(
             f"  {step}. {old_state} -> {state_machine.current_state}"
@@ -414,6 +430,17 @@ def run_demo(exercise, exercise_data, warning_system, delay):
 
         if delay > 0 and target_state != "idle":
             time.sleep(delay)
+        demo_timestamp += max(delay, 0.31)
+
+    # Advance the simulated sample clock so configured dwell times can elapse
+    # even when the demo is run with --demo-delay 0.
+    if final_angle_values is not None:
+        final_thresholds = exercise.check_thresholds(
+            final_angle_values,
+            timestamp=demo_timestamp
+        )
+        warning_system.alert(final_thresholds)
+        final_alert = warning_system.current_alert
 
     if exercise.rep_count != 1:
         raise AssertionError(
@@ -459,9 +486,8 @@ def run_demo(exercise, exercise_data, warning_system, delay):
                 "DANGER",
                 None
             )
-            priority_alert = warning_system.alert(
-                [form_threshold, danger_threshold]
-            )
+            warning_system.alert([form_threshold, danger_threshold])
+            priority_alert = warning_system.current_alert
             if priority_alert["severity"] != "DANGER":
                 raise AssertionError("DANGER did not take priority over FORM")
             print("[PASS] Warning priority: DANGER outranks FORM")
@@ -549,12 +575,9 @@ def run_live(
         analyser = Analyser(
             pose_model,
             exercise.angles,
-            frame_width=FRAME_WIDTH,
-            frame_height=FRAME_HEIGHT,
             filter_beta=filter_beta,
             filter_min_cutoff=filter_min_cutoff
         )
-        previous_alert = None
         previous_rep_count = exercise.rep_count
         fps = None
         previous_frame_start = None
@@ -587,15 +610,14 @@ def run_live(
 
             exercise.update_state_machine(angle_values)
             thresholds = exercise.check_thresholds(angle_values)
-            alert = warning_system.alert(thresholds)
+            triggered_alert = warning_system.alert(thresholds)
+            alert = warning_system.current_alert
 
-            if alert is None:
-                previous_alert = None
-            else:
-                alert_key = (alert["severity"], alert["message"])
-                if alert_key != previous_alert:
-                    print(f"[{alert_key[0]}] {alert_key[1]}")
-                previous_alert = alert_key
+            if triggered_alert is not None:
+                print(
+                    f"[{triggered_alert['severity']}] "
+                    f"{triggered_alert['message']}"
+                )
 
             if exercise.rep_count > previous_rep_count:
                 rep = exercise.state_machine.reps[-1]

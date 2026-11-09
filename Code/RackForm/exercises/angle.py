@@ -1,11 +1,14 @@
-import numpy as np
-
 class Angle:
-    def __init__(self, name, start_value, landmarks, min_visibility = 0.5):
+    """Store the landmarks and visibility requirement for a joint angle."""
+
+    def __init__(self, name, start_value, landmarks, min_visibility=0.75):
+        if not 0.0 <= min_visibility <= 1.0:
+            raise ValueError("min_visibility must be between 0 and 1")
+
         self.name = name
         self.__start_value = start_value
         self.__landmarks = landmarks
-        self.min_visibility = min_visibility
+        self.min_visibility = float(min_visibility)
 
     def get_landmarks(self):
         return self.__landmarks
@@ -14,8 +17,14 @@ class Angle:
         return self.__start_value
 
     def is_visible(self, results):
-        '''Function returns true when all landmarks have a confidence score of 0.5 or higher'''
-        return results and np.array([
-            results.landmark[landmark].visibility > self.min_visibility for landmark in self.__landmarks
-                                    ]).all()
-            
+        """Check that every required image landmark is visible enough."""
+        if results is None:
+            return False
+        try:
+            return all(
+                float(results.landmark[index].visibility)
+                >= self.min_visibility
+                for index in self.__landmarks
+            )
+        except (AttributeError, IndexError, TypeError, ValueError):
+            return False

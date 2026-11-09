@@ -47,22 +47,12 @@ class RepStateMachine:
 
     def __get_guard_groups(self, state_name):
         """Return parsed guard groups for a state.
-
         Conditions in one group use AND logic. Separate groups use OR logic.
-        The older ``guards`` format is retained as separate OR alternatives.
         """
         state_config = self.states[state_name]
 
-        if "guard_groups" in state_config and "guards" in state_config:
-            raise ValueError(
-                f"State '{state_name}' cannot define both 'guards' "
-                "and 'guard_groups'"
-            )
-
         if "guard_groups" in state_config:
             raw_groups = state_config["guard_groups"]
-        elif "guards" in state_config:
-            raw_groups = [[guard] for guard in state_config["guards"]]
         else:
             raise KeyError(
                 f"State '{state_name}' must define 'guard_groups'"
@@ -121,7 +111,7 @@ class RepStateMachine:
         candidate_state = self.__next_state()
         guard_groups = self.__get_guard_groups(candidate_state)
 
-        # Missing keys indicate a configuration error, not an invisible joint.
+        # Missing keys indicate a configuration error
         for group in guard_groups:
             for guard in group:
                 if guard["angle"] not in angles:
