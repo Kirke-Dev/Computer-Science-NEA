@@ -1,67 +1,77 @@
 {
   "name": "Exercise Name",
   "id": "exercise_id",
-
-    "angles": {
-      "angle_1": {
-      "start_value": 160,
+  "angles": {
+    "left_knee": {
+      "start_value": 170,
       "landmarks": [23, 25, 27]
     },
-    "angle_2": {
-      "start_value": 160,
-      "landmarks": [23, 25, 27]
+    "right_knee": {
+      "start_value": 170,
+      "landmarks": [24, 26, 28]
     },
-    "angle_3": {
-      
-      "start_value": 160,
-      "landmarks": [23, 25, 27]
+    "left_hip": {
+      "start_value": 175,
+      "landmarks": [11, 23, 25]
+    },
+    "right_hip": {
+      "start_value": 175,
+      "landmarks": [12, 24, 26]
     }
   },
-
   "state_machine": {
     "start_phase": "eccentric",
     "min_rep_duration": 1.5,
-
     "states": {
       "idle": {
-        "guards": ["knee_left < 160"]
+        "guard_groups": [
+          [
+            "left_knee > 150",
+            "left_hip > 150"
+          ],
+          [
+            "right_knee > 150",
+            "right_hip > 150"
+          ]
+        ]
       },
       "eccentric": {
-        "guards": ["hip_left < 90"]
+        "guard_groups": [
+          [
+            "left_knee < 145",
+            "left_hip < 160"
+          ],
+          [
+            "right_knee < 145",
+            "right_hip < 160"
+          ]
+        ]
       },
       "lockout": {
-        "guards": ["hip_left < 85"]
+        "guard_groups": [
+          [
+            "left_knee < 105",
+            "left_hip < 125"
+          ],
+          [
+            "right_knee < 105",
+            "right_hip < 125"
+          ]
+        ]
       },
       "concentric": {
-        "guards": ["hip_left > 85"]
+        "guard_groups": [
+          [
+            "left_knee > 115",
+            "left_hip > 130"
+          ],
+          [
+            "right_knee > 115",
+            "right_hip > 130"
+          ]
+        ]
       }
     }
   },
-
-  "thresholds": {
-    "threshold_1": {
-      "angle_name": "angle_1",
-      "value": 180,
-      "type": "max",
-      "message": "Watch ya bum", 
-      "severity": "FORM",
-      "personalised": {
-        "source": "reference_angle_name",
-        "offset": 5,
-        "default": 90
-      }
-    },
-    "threshold_2": {
-      "angle_name": "angle_2",
-      "value": 90,
-      "type": "min",
-      "message": "Watch ya bum", 
-      "severity": "FORM",
-      "personalised": {
-        "source": "reference_angle_name",
-        "offset": 5,
-        "default": 90
-      }
-    }
-  }
+  "thresholds": {}
 }

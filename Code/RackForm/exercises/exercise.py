@@ -1,5 +1,3 @@
-from pyparsing import Each
-
 from .threshold import Threshold
 from .angle import Angle
 from .state_machine import *

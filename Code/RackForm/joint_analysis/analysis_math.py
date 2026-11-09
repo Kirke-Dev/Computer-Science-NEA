@@ -1,22 +1,47 @@
-import numpy as np
+
+    
+  
 import math
 
-def calculate_angle(a, b, c):
-    """Calculate the angle between 3 landmarks, with b as the vertex."""
-    ba = np.array([a.x - b.x, a.y - b.y, a.z - b.z])
-    bc = np.array([c.x - b.x, c.y - b.y, c.z - b.z])
+import numpy as np
 
-    dot_product = np.dot(ba, bc)
+
+def calculate_angle(a, b, c, image_width, image_height):
+    """Calculate a 3D joint angle using image-scaled landmark coordinates.
+
+    MediaPipe normalises x by image width and y by image height. Its z value
+    is approximately on the same scale as x, so x and z are scaled by image
+    width while y is scaled by image height. The resulting coordinates are
+    pixel-equivalent, not true metric 3D measurements.
+    """
+    if image_width <= 0 or image_height <= 0:
+        raise ValueError("Image width and height must be positive")
+
+    ba = np.array([
+        (a.x - b.x) * image_width,
+        (a.y - b.y) * image_height,
+        (a.z - b.z) * image_width
+    ], dtype=float)
+    bc = np.array([
+        (c.x - b.x) * image_width,
+        (c.y - b.y) * image_height,
+        (c.z - b.z) * image_width
+    ], dtype=float)
+
     mag_ba = np.linalg.norm(ba)
     mag_bc = np.linalg.norm(bc)
 
-    # Coincident landmarks cannot define an angle.
-    if mag_ba == 0 or mag_bc == 0:
-        return 0.0
+    # Coincident landmarks cannot define a reliable angle.
+    if mag_ba <= 1e-9 or mag_bc <= 1e-9:
+        return None
 
-    # Clamp rounding errors before converting the result from radians to degrees.
-    cos_angle = max(-1.0, min(1.0, dot_product / (mag_ba * mag_bc)))
+    dot_product = np.dot(ba, bc)
+    cos_angle = dot_product / (mag_ba * mag_bc)
+    cos_angle = np.clip(cos_angle, -1.0, 1.0)
 
-    return math.degrees(math.acos(cos_angle))
+    angle = math.degrees(math.acos(cos_angle))
+    if not math.isfinite(angle):
+        return None
 
+    return angle
 

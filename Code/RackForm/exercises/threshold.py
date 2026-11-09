@@ -31,7 +31,6 @@ class Threshold:
         '''checks if threshold is exceeded. returns True if so'''
         if angle_val is None:
             return False
-        
         if self.__type == 'min':
             return angle_val < self.__value
         elif self.__type == 'max':
