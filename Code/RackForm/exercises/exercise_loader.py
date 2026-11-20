@@ -1,21 +1,28 @@
 import json
+
 from .exercise import Exercise
 
+
 def load_file(filename):
-    with open(filename) as file:
-        file = json.load(file)
-    return file
+    """Read and return an exercise JSON file."""
+    with open(filename, encoding="utf-8") as file:
+        return json.load(file)
+
 
 def parse_exercise_file(file):
-    name = file['name']
-    ex_id = file['id']
-    angles = file['angles']
-    state_machine = file['state_machine']
-    thresholds = file['thresholds']    
-    return [name, ex_id, angles, state_machine, thresholds]
-    
+    """Extract the exercise sections passed into the Exercise class."""
+    return [
+        file["name"],
+        file["id"],
+        file["angles"],
+        file["state_machine"],
+        file["thresholds"],
+        file.get("endpoints", {})
+    ]
+
+
 def load_exercise(filename):
+    """Load an exercise definition and construct its Exercise object."""
     exercise_file = load_file(filename)
     parsed_file = parse_exercise_file(exercise_file)
     return Exercise(*parsed_file)
-

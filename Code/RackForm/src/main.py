@@ -13,15 +13,28 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXERCISE_DIR = PROJECT_ROOT / "exercises" / "templates"
 ALERTS_FILE = PROJECT_ROOT / "warning_systems" / "alerts.json"
-FRAME_WIDTH = 640
-FRAME_HEIGHT = 480
 
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+
+from settings import (
+    CAMERA_FRAME_HEIGHT,
+    CAMERA_FRAME_WIDTH,
+    DEFAULT_CAMERA_INDEX,
+    MIN_LANDMARK_VISIBILITY,
+    ONE_EURO_BETA,
+    ONE_EURO_MIN_CUTOFF_HZ,
+    POSE_MIN_DETECTION_CONFIDENCE,
+    POSE_MIN_TRACKING_CONFIDENCE,
+    POSE_MODEL_COMPLEXITY,
+    TARGET_DISPLAY_FPS,
+)
+
+FRAME_WIDTH = CAMERA_FRAME_WIDTH
+FRAME_HEIGHT = CAMERA_FRAME_HEIGHT
 
 
 def parse_args():
@@ -37,7 +50,7 @@ def parse_args():
     parser.add_argument(
         "--camera",
         type=int,
-        default=0,
+        default=DEFAULT_CAMERA_INDEX,
         help="Camera index in live mode"
     )
     parser.add_argument(
@@ -55,20 +68,20 @@ def parse_args():
         "--model-complexity",
         type=int,
         choices=(0, 1, 2),
-        default=2,
-        help="MediaPipe pose model complexity (default: 2)"
+        default=POSE_MODEL_COMPLEXITY,
+        help=f"MediaPipe pose model complexity (default: {POSE_MODEL_COMPLEXITY})"
     )
     parser.add_argument(
         "--filter-beta",
         type=float,
-        default=0.02,
-        help="One Euro filter responsiveness (default: 0.02)"
+        default=ONE_EURO_BETA,
+        help=f"One Euro filter responsiveness (default: {ONE_EURO_BETA})"
     )
     parser.add_argument(
         "--filter-min-cutoff",
         type=float,
-        default=1.0,
-        help="One Euro filter minimum cutoff frequency (default: 1.0)"
+        default=ONE_EURO_MIN_CUTOFF_HZ,
+        help=f"One Euro filter minimum cutoff frequency (default: {ONE_EURO_MIN_CUTOFF_HZ})"
     )
     parser.add_argument(
         "--mediapipe-smoothing",
@@ -114,8 +127,9 @@ def load_components(exercise_argument):
 
     print(f"Loaded exercise: {exercise.name} ({exercise.id})")
     print(
-        f"Loaded {len(exercise.angles)} angles and "
-        f"{len(exercise.thresholds)} thresholds"
+        f"Loaded {len(exercise.angles)} angles, "
+        f"{len(exercise.thresholds)} thresholds and "
+        f"{len(exercise.endpoints)} endpoints"
     )
     print(f"Loaded {len(warning_system.alert_values)} warning severities")
     return exercise, exercise_data, warning_system
@@ -184,14 +198,14 @@ def test_analyser(exercise):
         )
 
     low_confidence_analyser = Analyser(
-        FakePoseModel(visibility=0.74),
+        FakePoseModel(visibility=MIN_LANDMARK_VISIBILITY - 0.01),
         exercise.angles
     )
     low_confidence_analyser.update_results(None)
     low_confidence_values = low_confidence_analyser.get_angle_values()
     if any(value is not None for value in low_confidence_values.values()):
         raise AssertionError(
-            "Analyser should reject landmarks below 0.75 visibility"
+            "Analyser should reject landmarks below the configured visibility threshold"
         )
 
     print(
@@ -295,26 +309,29 @@ def test_guard_group_logic(exercise_data):
         "right_knee": None,
         "right_hip": None
     }
-    machine.update(angles)
+
+    # A partial guard group must not trigger a transition.
+    machine.update(angles, timestamp=0.0)
     if machine.current_state != "idle":
         raise AssertionError(
             "A partial guard group should not trigger a transition"
         )
 
-    # A complete right-side group should work even when the left side is lost.
+    # A complete alternative group should trigger the transition.
     angles["right_knee"] = 90
     angles["right_hip"] = 100
-    machine.update(angles)
+    machine.update(angles, timestamp=0.1)
     if machine.current_state != "concentric":
         raise AssertionError(
             "A complete alternative guard group did not trigger a transition"
         )
 
-    # Check that one complete side can trigger the exercise's first phase.
+    # Check that one complete visible-side group can trigger the exercise.
     state_machine_data = exercise_data["state_machine"]
     first_phase = state_machine_data["start_phase"]
     state_config = state_machine_data["states"][first_phase]
     guard_groups = get_guard_groups(first_phase, state_config)
+
     if not guard_groups:
         raise AssertionError("Exercise has no guard groups")
 
@@ -323,30 +340,36 @@ def test_guard_group_logic(exercise_data):
         state_machine_data["min_rep_duration"],
         state_machine_data["states"]
     )
+
     exercise_angles = {
         name: None for name in exercise_data["angles"]
     }
+
     for guard in guard_groups[0]:
         set_guard_value(exercise_angles, guard)
-    exercise_machine.update(exercise_angles)
+
+    exercise_machine.update(exercise_angles, timestamp=0.0)
+
     if exercise_machine.current_state != first_phase:
         raise AssertionError(
             "A complete visible-side group did not trigger the exercise"
         )
 
-    # The old single-guard format must be rejected; all states now require
-    # explicit guard groups.
+    # The old single-guard format must be rejected.
     legacy_config = {
         "concentric": {
             "guards": ["left_arm < 100", "right_arm < 100"]
         }
     }
+
     unsupported_format_machine = RepStateMachine(
         "concentric", 1.5, legacy_config
     )
+
     try:
         unsupported_format_machine.update(
-            {"left_arm": None, "right_arm": 80}
+            {"left_arm": None, "right_arm": 80},
+            timestamp=0.0
         )
     except KeyError as error:
         if "guard_groups" not in str(error):
@@ -362,7 +385,6 @@ def test_guard_group_logic(exercise_data):
         "[PASS] Guard groups: AND within groups, OR between groups, "
         "single-side tracking, and missing-angle handling"
     )
-
 
 def get_state_sequence(state_machine):
     """Return the states required to complete one repetition."""
@@ -381,9 +403,104 @@ def get_state_sequence(state_machine):
             raise RuntimeError("Could not determine a complete rep sequence")
 
 
+def get_feedback_lines(rep_score, limit=3):
+    """Format the highest-impact diagnostic feedback for a repetition."""
+    criterion_coverage = rep_score.get(
+        "scored_criterion_coverage", 0.0
+    )
+    unavailable = rep_score.get("unavailable_criteria", [])
+
+    if rep_score["score"] is None:
+        lines = [
+            "Feedback unavailable: only "
+            f"{criterion_coverage:.0f}% of criterion weight had "
+            "sufficient measurements."
+        ]
+        if unavailable:
+            lines.append(
+                "Not assessed: " + ", ".join(unavailable) + "."
+            )
+        return lines
+
+    if "feedback" not in rep_score:
+        return ["Feedback unavailable: diagnostic data was not returned."]
+
+    feedback = sorted(
+        rep_score["feedback"],
+        key=lambda issue: issue.get("score_loss") or 0.0,
+        reverse=True
+    )
+    lines = []
+    if criterion_coverage < 99.99:
+        lines.append(
+            "Partial assessment: "
+            f"{criterion_coverage:.0f}% of configured criterion weight "
+            "had sufficient measurements."
+        )
+        if unavailable:
+            lines.append(
+                "Not assessed: " + ", ".join(unavailable) + "."
+            )
+
+    if not feedback:
+        lines.append(
+            "No weighted form issues were identified in the "
+            "measurable criteria."
+        )
+        return lines
+
+    for issue in feedback[:limit]:
+        criterion = issue.get("criterion", "Technique")
+        score_loss = issue.get("score_loss")
+        impact = (
+            f" (largest contributor, {score_loss:.1f} points)"
+            if score_loss is not None else ""
+        )
+        message = issue.get("message") or "Review this part of the movement."
+        lines.append(f"{criterion}{impact}: {message}")
+
+        criterion_type = issue.get("criterion_type")
+        violations = issue.get("violations", [])
+        if criterion_type == "threshold" and violations:
+            periods = ", ".join(
+                f"{period['start']:.2f}-{period['end']:.2f}s"
+                for period in violations
+            )
+            lines.append(f"Observed at {periods} into the repetition.")
+        elif criterion_type == "endpoint":
+            measurement = issue.get("measurement")
+            if measurement == "min":
+                timestamp = issue.get("minimum_timestamp")
+                if timestamp is not None:
+                    lines.append(
+                        f"Lowest angle recorded at {timestamp:.2f}s."
+                    )
+            elif measurement == "max":
+                timestamp = issue.get("maximum_timestamp")
+                if timestamp is not None:
+                    lines.append(
+                        f"Highest angle recorded at {timestamp:.2f}s."
+                    )
+
+    remaining = len(feedback) - limit
+    if remaining == 1:
+        lines.append("1 additional issue not shown.")
+    elif remaining > 1:
+        lines.append(f"{remaining} additional issues not shown.")
+
+    return lines
+
+
+def print_rep_feedback(rep_score, indent="  "):
+    """Print the ranked feedback returned by FormScorer."""
+    for line in get_feedback_lines(rep_score):
+        print(f"{indent}{line}")
+
+
 def run_demo(exercise, exercise_data, warning_system, delay):
-    """Run integration tests with simulated angle dictionaries."""
+    """Run scripted integration tests with simulated angle dictionaries."""
     from exercises.threshold import Threshold
+    from form_scoring.form_scorer import FormScorer
 
     print("\nRunning scripted tests (no webcam required).")
     test_analyser(exercise)
@@ -391,17 +508,56 @@ def run_demo(exercise, exercise_data, warning_system, delay):
     test_guard_group_logic(exercise_data)
 
     state_machine = exercise.state_machine
+    form_scorer = FormScorer(exercise.thresholds, endpoints=exercise.endpoints)
     targets = get_state_sequence(state_machine)
     print("\nState transitions:")
     final_thresholds = []
     final_alert = None
     final_angle_values = None
-    demo_timestamp = 0.0
+    demo_timestamp = time.monotonic()
 
     for step, target_state in enumerate(targets, start=1):
         angle_values = make_angles(exercise, exercise_data, target_state)
         old_state = state_machine.current_state
-        exercise.update_state_machine(angle_values)
+
+        final_angle_values = angle_values
+        final_thresholds = exercise.check_thresholds(
+            angle_values,
+            timestamp=demo_timestamp
+        )
+        triggered_alert = warning_system.alert(
+            final_thresholds,
+            timestamp=demo_timestamp
+        )
+        event = exercise.update_state_machine(
+            angle_values,
+            timestamp=demo_timestamp
+        )
+
+        if event is not None and event["type"] == "start":
+            form_scorer.start_rep(
+                event["rep_number"],
+                event["start_time"]
+            )
+
+        form_scorer.update_sample(
+            angle_values,
+            exercise.get_scoring_states(),
+            demo_timestamp
+        )
+
+        if event is not None and event["type"] == "complete":
+            rep_score = form_scorer.finish_rep(event["rep"])
+            score_text = (
+                "unavailable"
+                if rep_score["score"] is None
+                else f"{rep_score['score']:.1f}/100"
+            )
+            print(
+                f"  Rep score: {score_text}; "
+                f"coverage={rep_score['coverage']:.1f}%"
+            )
+            print_rep_feedback(rep_score, indent="    ")
 
         if state_machine.current_state != target_state:
             raise AssertionError(
@@ -409,12 +565,6 @@ def run_demo(exercise, exercise_data, warning_system, delay):
                 f"{state_machine.current_state}"
             )
 
-        final_angle_values = angle_values
-        final_thresholds = exercise.check_thresholds(
-            angle_values,
-            timestamp=demo_timestamp
-        )
-        triggered_alert = warning_system.alert(final_thresholds)
         final_alert = warning_system.current_alert
         if triggered_alert is not None:
             print(
@@ -430,17 +580,25 @@ def run_demo(exercise, exercise_data, warning_system, delay):
 
         if delay > 0 and target_state != "idle":
             time.sleep(delay)
-        demo_timestamp += max(delay, 0.31)
+            sample_offset = 0.1
+            while sample_offset < delay:
+                sample_time = demo_timestamp + sample_offset
+                final_thresholds = exercise.check_thresholds(
+                    angle_values,
+                    timestamp=sample_time
+                )
+                warning_system.alert(
+                    final_thresholds,
+                    timestamp=sample_time
+                )
+                form_scorer.update_sample(
+                    angle_values,
+                    exercise.get_scoring_states(),
+                    sample_time
+                )
+                sample_offset += 0.1
 
-    # Advance the simulated sample clock so configured dwell times can elapse
-    # even when the demo is run with --demo-delay 0.
-    if final_angle_values is not None:
-        final_thresholds = exercise.check_thresholds(
-            final_angle_values,
-            timestamp=demo_timestamp
-        )
-        warning_system.alert(final_thresholds)
-        final_alert = warning_system.current_alert
+        demo_timestamp += max(delay, 0.1)
 
     if exercise.rep_count != 1:
         raise AssertionError(
@@ -457,6 +615,20 @@ def run_demo(exercise, exercise_data, warning_system, delay):
         raise AssertionError("Zero-delay demo should produce an invalid rep")
     if delay >= 0.5 and not rep["valid"]:
         print("[WARNING] Rep was too short; increase --demo-delay")
+
+    set_summary = form_scorer.get_set_summary()
+    if set_summary["completed_reps"]:
+        score_text = (
+            "unavailable"
+            if set_summary["score"] is None
+            else f"{set_summary['score']:.1f}/100"
+        )
+        print(
+            f"Set form score: {score_text}; "
+            f"coverage={set_summary['coverage']:.1f}%; "
+            f"scored reps={set_summary['scored_reps']}/"
+            f"{set_summary['completed_reps']}"
+        )
 
     if exercise.thresholds:
         if not final_thresholds or final_alert is None:
@@ -483,10 +655,12 @@ def run_demo(exercise, exercise_data, warning_system, delay):
                 0,
                 "min",
                 "Synthetic priority test",
-                "DANGER",
-                None
+                "DANGER"
             )
-            warning_system.alert([form_threshold, danger_threshold])
+            warning_system.alert(
+                [form_threshold, danger_threshold],
+                timestamp=demo_timestamp + 0.01
+            )
             priority_alert = warning_system.current_alert
             if priority_alert["severity"] != "DANGER":
                 raise AssertionError("DANGER did not take priority over FORM")
@@ -497,7 +671,9 @@ def run_demo(exercise, exercise_data, warning_system, delay):
     print("\nDemo completed.")
 
 
-def draw_overlay(cv2, frame, exercise, angle_values, alert, fps=None):
+def draw_overlay(
+    cv2, frame, exercise, angle_values, alert, fps=None, last_score=None
+):
     """Draw exercise state, reps, angles, frame rate and active warning."""
     lines = [
         f"Exercise: {exercise.name}",
@@ -505,7 +681,21 @@ def draw_overlay(cv2, frame, exercise, angle_values, alert, fps=None):
         f"Reps: {exercise.rep_count}"
     ]
     if fps is not None:
-        lines.append(f"FPS: {fps:.1f} (target: 15)")
+        lines.append(f"FPS: {fps:.1f} (target: {TARGET_DISPLAY_FPS})")
+    if last_score is not None:
+        if last_score["score"] is None:
+            lines.append(
+                f"Last rep score: unavailable "
+                f"({last_score.get('scored_criterion_coverage', 0.0):.0f}% "
+                "criteria assessed)"
+            )
+        else:
+            lines.append(
+                f"Last rep score: {last_score['score']:.1f}/100 "
+                f"({last_score['coverage']:.0f}% coverage)"
+            )
+        feedback_lines = get_feedback_lines(last_score, limit=1)
+        lines.append(feedback_lines[0])
     for name, value in list(angle_values.items())[:4]:
         display_value = "N/A" if value is None else f"{value:.1f} deg"
         lines.append(f"{name}: {display_value}")
@@ -535,13 +725,17 @@ def run_live(
     exercise,
     warning_system,
     camera_index,
-    model_complexity=2,
-    filter_beta=0.02,
-    filter_min_cutoff=1.0,
+    model_complexity=POSE_MODEL_COMPLEXITY,
+    filter_beta=ONE_EURO_BETA,
+    filter_min_cutoff=ONE_EURO_MIN_CUTOFF_HZ,
     mediapipe_smoothing=False
 ):
     """Run the analyser and exercise components using a live webcam."""
+    from form_scoring.form_scorer import FormScorer
     from joint_analysis.analyser import Analyser
+
+    form_scorer = FormScorer(exercise.thresholds, endpoints=exercise.endpoints)
+    last_score = None
 
     try:
         import cv2
@@ -556,8 +750,8 @@ def run_live(
         static_image_mode=False,
         model_complexity=model_complexity,
         smooth_landmarks=mediapipe_smoothing,
-        min_detection_confidence=0.6,
-        min_tracking_confidence=0.7
+        min_detection_confidence=POSE_MIN_DETECTION_CONFIDENCE,
+        min_tracking_confidence=POSE_MIN_TRACKING_CONFIDENCE
     )
 
     # Use DirectShow on Windows to avoid webcam backend issues.
@@ -578,7 +772,6 @@ def run_live(
             filter_beta=filter_beta,
             filter_min_cutoff=filter_min_cutoff
         )
-        previous_rep_count = exercise.rep_count
         fps = None
         previous_frame_start = None
 
@@ -608,25 +801,56 @@ def run_live(
             analyser.update_results(rgb_frame)
             angle_values = analyser.get_angle_values()
 
-            exercise.update_state_machine(angle_values)
-            thresholds = exercise.check_thresholds(angle_values)
-            triggered_alert = warning_system.alert(thresholds)
-            alert = warning_system.current_alert
+            sample_time = time.monotonic()
+            thresholds = exercise.check_thresholds(
+                angle_values,
+                timestamp=sample_time
+            )
+            triggered_alert = warning_system.alert(
+                thresholds,
+                timestamp=sample_time
+            )
+            event = exercise.update_state_machine(
+                angle_values,
+                timestamp=sample_time
+            )
 
+            if event is not None and event["type"] == "start":
+                form_scorer.start_rep(
+                    event["rep_number"],
+                    event["start_time"]
+                )
+
+            form_scorer.update_sample(
+                angle_values,
+                exercise.get_scoring_states(),
+                sample_time
+            )
+
+            if event is not None and event["type"] == "complete":
+                rep = event["rep"]
+                last_score = form_scorer.finish_rep(rep)
+                status = "valid" if rep["valid"] else "invalid"
+                score_text = (
+                    "unavailable"
+                    if last_score["score"] is None
+                    else f"{last_score['score']:.1f}/100"
+                )
+                print(
+                    f"Rep {rep['rep_number']}: "
+                    f"{rep['duration']:.2f}s ({status}); "
+                    f"form={score_text}; "
+                    f"coverage={last_score['coverage']:.1f}%"
+                )
+                print_rep_feedback(last_score, indent="    ")
+
+            alert = warning_system.current_alert
             if triggered_alert is not None:
                 print(
                     f"[{triggered_alert['severity']}] "
                     f"{triggered_alert['message']}"
                 )
 
-            if exercise.rep_count > previous_rep_count:
-                rep = exercise.state_machine.reps[-1]
-                status = "valid" if rep["valid"] else "invalid"
-                print(
-                    f"Rep {rep['rep_number']}: "
-                    f"{rep['duration']:.2f}s ({status})"
-                )
-            previous_rep_count = exercise.rep_count
 
             # Draw landmarks in the original image coordinate system first.
             annotated_frame = frame.copy()
@@ -651,7 +875,8 @@ def run_live(
                 exercise,
                 angle_values,
                 alert,
-                fps
+                fps,
+                last_score
             )
             cv2.imshow("RackForm - Component Test", display)
             if cv2.waitKey(1) & 0xFF == ord("q"):
@@ -660,6 +885,20 @@ def run_live(
         camera.release()
         pose_model.close()
         cv2.destroyAllWindows()
+
+    set_summary = form_scorer.get_set_summary()
+    if set_summary["completed_reps"]:
+        score_text = (
+            "unavailable"
+            if set_summary["score"] is None
+            else f"{set_summary['score']:.1f}/100"
+        )
+        print(
+            f"Set form score: {score_text}; "
+            f"coverage={set_summary['coverage']:.1f}%; "
+            f"scored reps={set_summary['scored_reps']}/"
+            f"{set_summary['completed_reps']}"
+        )
 
 
 def main():

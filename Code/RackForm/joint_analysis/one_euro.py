@@ -1,6 +1,12 @@
 import math
 import time
 
+from settings import (
+    ONE_EURO_BETA,
+    ONE_EURO_D_CUTOFF_HZ,
+    ONE_EURO_MIN_CUTOFF_HZ,
+)
+
 
 def smoothing_factor(cutoff_freq, sampling_period):
     """Calculate the One Euro filter smoothing factor."""
@@ -23,18 +29,32 @@ class OneEuroFilter:
 
     def __init__(
         self,
-        beta=0.02,
-        min_cutoff_freq=1.0,
-        d_cutoff_freq=1.0
+        beta=ONE_EURO_BETA,
+        min_cutoff_freq=ONE_EURO_MIN_CUTOFF_HZ,
+        d_cutoff_freq=ONE_EURO_D_CUTOFF_HZ
     ):
-        if beta < 0:
-            raise ValueError("beta cannot be negative")
-        if min_cutoff_freq <= 0 or d_cutoff_freq <= 0:
-            raise ValueError("Cutoff frequencies must be positive")
+        try:
+            beta = float(beta)
+            min_cutoff_freq = float(min_cutoff_freq)
+            d_cutoff_freq = float(d_cutoff_freq)
+        except (TypeError, ValueError) as error:
+            raise ValueError("Filter parameters must be numbers") from error
 
-        self.min_cutoff_freq = float(min_cutoff_freq)
-        self.beta = float(beta)
-        self.d_cutoff_freq = float(d_cutoff_freq)
+        if not math.isfinite(beta) or beta < 0:
+            raise ValueError("beta must be finite and non-negative")
+        if (
+            not math.isfinite(min_cutoff_freq)
+            or not math.isfinite(d_cutoff_freq)
+            or min_cutoff_freq <= 0
+            or d_cutoff_freq <= 0
+        ):
+            raise ValueError(
+                "Cutoff frequencies must be finite and positive"
+            )
+
+        self.min_cutoff_freq = min_cutoff_freq
+        self.beta = beta
+        self.d_cutoff_freq = d_cutoff_freq
         self.reset()
 
     def reset(self):
@@ -53,6 +73,15 @@ class OneEuroFilter:
 
         if timestamp is None:
             timestamp = time.monotonic()
+        else:
+            try:
+                timestamp = float(timestamp)
+            except (TypeError, ValueError) as error:
+                self.reset()
+                raise ValueError("Filter timestamp must be numeric") from error
+            if not math.isfinite(timestamp):
+                self.reset()
+                raise ValueError("Filter timestamp must be finite")
 
         # Use the first valid measurement as the initial filter value.
         if self.previous_timestamp is None:
@@ -64,7 +93,15 @@ class OneEuroFilter:
 
         sampling_period = timestamp - self.previous_timestamp
         if sampling_period <= 0:
-            sampling_period = 1e-6
+            # A duplicate or backwards timestamp invalidates filter
+            # history; initialise again rather than creating an
+            # artificially huge derivative.
+            self.reset()
+            self.previous_raw = angle
+            self.previous_filtered = angle
+            self.previous_derivative = 0.0
+            self.previous_timestamp = timestamp
+            return angle
 
         # Filter the derivative before using it to adjust the cutoff frequency.
         derivative = (angle - self.previous_raw) / sampling_period

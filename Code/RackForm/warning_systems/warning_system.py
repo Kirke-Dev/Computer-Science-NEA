@@ -1,7 +1,5 @@
 import math
 import time
-
-
 class WarningSystem:
     """Prioritise active warnings and enforce notification timeouts."""
 

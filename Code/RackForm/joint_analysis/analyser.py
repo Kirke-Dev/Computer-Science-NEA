@@ -2,6 +2,11 @@ import time
 
 from .analysis_math import calculate_angle
 from .one_euro import OneEuroFilter
+from settings import (
+    ONE_EURO_BETA,
+    ONE_EURO_D_CUTOFF_HZ,
+    ONE_EURO_MIN_CUTOFF_HZ,
+)
 
 
 class Analyser:
@@ -11,9 +16,9 @@ class Analyser:
         self,
         model,
         angles,
-        filter_beta=0.02,
-        filter_min_cutoff=1.0,
-        filter_d_cutoff=1.0
+        filter_beta=ONE_EURO_BETA,
+        filter_min_cutoff=ONE_EURO_MIN_CUTOFF_HZ,
+        filter_d_cutoff=ONE_EURO_D_CUTOFF_HZ
     ):
         self.__model = model
         self.__angles = angles

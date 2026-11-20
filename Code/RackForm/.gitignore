@@ -4,6 +4,14 @@ __pycache__/
 *.egg-info/
 .env
 venv/
+.venv/
+
+# Test and build artefacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
 
 # Data / Videos
 data/sessions/*.mp4

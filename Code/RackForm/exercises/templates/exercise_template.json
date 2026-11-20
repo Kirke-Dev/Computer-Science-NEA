@@ -1,129 +1,100 @@
 {
-  "name": "Exercise Name",
-  "id": "exercise_id",
+  "name": "Example Exercise",
+  "id": "example_id",
   "angles": {
-    "left_knee": {
-      "start_value": 170,
-      "landmarks": [23, 25, 27]
+    "example_angle_1": {
+      "start_value": 150,
+      "landmarks": [
+        0,
+        1,
+        2
+      ]
     },
-    "right_knee": {
-      "start_value": 170,
-      "landmarks": [24, 26, 28]
-    },
-    "left_hip": {
-      "start_value": 175,
-      "landmarks": [11, 23, 25]
-    },
-    "right_hip": {
-      "start_value": 175,
-      "landmarks": [12, 24, 26]
+    "example_angle_2": {
+      "start_value": 150,
+      "landmarks": [
+        3,
+        4,
+        5
+      ]
     }
   },
   "state_machine": {
-    "start_phase": "eccentric",
-    "min_rep_duration": 1.5,
+    "start_phase": "concentric",
+    "min_rep_duration": 1.0,
     "states": {
       "idle": {
         "guard_groups": [
           [
-            "left_knee > 150",
-            "left_hip > 150"
+            "example_angle_1 < 120"
           ],
           [
-            "right_knee > 150",
-            "right_hip > 150"
-          ]
-        ]
-      },
-      "eccentric": {
-        "guard_groups": [
-          [
-            "left_knee < 145",
-            "left_hip < 160"
-          ],
-          [
-            "right_knee < 145",
-            "right_hip < 160"
-          ]
-        ]
-      },
-      "lockout": {
-        "guard_groups": [
-          [
-            "left_knee < 105",
-            "left_hip < 125"
-          ],
-          [
-            "right_knee < 105",
-            "right_hip < 125"
+            "example_angle_2 < 120"
           ]
         ]
       },
       "concentric": {
         "guard_groups": [
           [
-            "left_knee > 115",
-            "left_hip > 130"
+            "example_angle_1 < 80"
           ],
           [
-            "right_knee > 115",
-            "right_hip > 130"
+            "example_angle_2 < 80"
+          ]
+        ]
+      },
+      "lockout": {
+        "guard_groups": [
+          [
+            "example_angle_1 > 80"
+          ],
+          [
+            "example_angle_2 > 80"
+          ]
+        ]
+      },
+      "eccentric": {
+        "guard_groups": [
+          [
+            "example_angle_1 > 120"
+          ],
+          [
+            "example_angle_2 > 120"
           ]
         ]
       }
     }
   },
-  "thresholds": {"threshold_1": {
-      "angle_name": "left_back",
-      "value": 150,
-      "type": "min",
-      "message": "Keep your torso upright; avoid excessive leaning",
-      "severity": "FORM",
-      "personalised": {
-        "source": "left_back",
-        "offset": -25,
-        "default": 175
-      }
-    },
-    "threshold_2": {
-      "angle_name": "right_back",
-      "value": 150,
-      "type": "min",
-      "message": "Keep your torso upright; avoid excessive leaning",
-      "severity": "FORM",
-      "personalised": {
-        "source": "right_back",
-        "offset": -25,
-        "default": 175
-      }
-    },
-    "threshold_3": {
-      "angle_name": "left_upper_arm",
-      "value": 45,
+  "thresholds": {
+    "example_continuous_threshold": {
+      "angle_name": "example_angle_1",
+      "value": 100,
       "type": "max",
-      "message": "Keep your left upper arm closer to your side",
+      "message": "Example continuous technique warning.",
       "severity": "FORM",
-      "personalised": {
-        "source": "left_upper_arm",
-        "offset": 30,
-        "default": 15
-      },
       "hysteresis": 5,
-      "trigger_delay": 0.3
+      "trigger_delay": 0.2,
+      "score_weight": 1.0
+    }
+  },
+  "endpoints": {
+    "example_minimum_endpoint": {
+      "angle_name": "example_angle_1",
+      "measurement": "min",
+      "target": 60,
+      "target_type": "max",
+      "message": "Reach the example minimum-angle position.",
+      "score_weight": 1.0,
+      "score_tolerance": 15
     },
-    "threshold_4": {
-      "angle_name": "right_upper_arm",
-      "value": 45,
-      "type": "max",
-      "message": "Keep your right upper arm closer to your side",
-      "severity": "FORM",
-      "personalised": {
-        "source": "right_upper_arm",
-        "offset": 30,
-        "default": 15
-      },
-      "hysteresis": 5,
-      "trigger_delay": 0.3
+    "example_maximum_endpoint": {
+      "angle_name": "example_angle_2",
+      "measurement": "max",
+      "target": 150,
+      "target_type": "min",
+      "message": "Reach the example maximum-angle position.",
+      "score_weight": 1.0,
+      "score_tolerance": 15
     }
   }
 }

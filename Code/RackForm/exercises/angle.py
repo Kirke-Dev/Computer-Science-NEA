@@ -1,7 +1,13 @@
+from settings import MIN_LANDMARK_VISIBILITY
+
+
 class Angle:
     """Store the landmarks and visibility requirement for a joint angle."""
 
-    def __init__(self, name, start_value, landmarks, min_visibility=0.75):
+    def __init__(
+        self, name, start_value, landmarks,
+        min_visibility=MIN_LANDMARK_VISIBILITY
+    ):
         if not 0.0 <= min_visibility <= 1.0:
             raise ValueError("min_visibility must be between 0 and 1")
 

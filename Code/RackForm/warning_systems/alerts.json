@@ -11,7 +11,7 @@
       "buzzer": true,
       "tts": true,
       "oled": true,
-      "timeout": 0
+      "timeout": 0.5
     },
     "FORM": {
       "led": "orange",

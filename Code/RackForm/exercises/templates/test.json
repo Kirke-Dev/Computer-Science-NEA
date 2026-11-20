@@ -103,24 +103,14 @@
       "value": 150,
       "type": "min",
       "message": "Keep your torso upright; avoid excessive leaning",
-      "severity": "FORM",
-      "personalised": {
-        "source": "left_back",
-        "offset": -25,
-        "default": 175
-      }
+      "severity": "FORM"
     },
     "threshold_2": {
       "angle_name": "right_back",
       "value": 150,
       "type": "min",
       "message": "Keep your torso upright; avoid excessive leaning",
-      "severity": "FORM",
-      "personalised": {
-        "source": "right_back",
-        "offset": -25,
-        "default": 175
-      }
+      "severity": "FORM"
     },
     "threshold_3": {
       "angle_name": "left_upper_arm",
@@ -128,11 +118,6 @@
       "type": "max",
       "message": "Keep your left upper arm closer to your side",
       "severity": "FORM",
-      "personalised": {
-        "source": "left_upper_arm",
-        "offset": 30,
-        "default": 15
-      },
       "hysteresis": 5,
       "trigger_delay": 0.3
     },
@@ -142,13 +127,46 @@
       "type": "max",
       "message": "Keep your right upper arm closer to your side",
       "severity": "FORM",
-      "personalised": {
-        "source": "right_upper_arm",
-        "offset": 30,
-        "default": 15
-      },
       "hysteresis": 5,
       "trigger_delay": 0.3
+    }
+  },
+  "endpoints": {
+    "left_curl_top": {
+      "angle_name": "left_arm",
+      "measurement": "min",
+      "target": 60,
+      "target_type": "max",
+      "message": "Reach the top of the curl with your left arm.",
+      "score_weight": 1.0,
+      "score_tolerance": 20
+    },
+    "left_curl_bottom": {
+      "angle_name": "left_arm",
+      "measurement": "max",
+      "target": 150,
+      "target_type": "min",
+      "message": "Extend your left arm at the bottom of the curl.",
+      "score_weight": 1.0,
+      "score_tolerance": 20
+    },
+    "right_curl_top": {
+      "angle_name": "right_arm",
+      "measurement": "min",
+      "target": 60,
+      "target_type": "max",
+      "message": "Reach the top of the curl with your right arm.",
+      "score_weight": 1.0,
+      "score_tolerance": 20
+    },
+    "right_curl_bottom": {
+      "angle_name": "right_arm",
+      "measurement": "max",
+      "target": 150,
+      "target_type": "min",
+      "message": "Extend your right arm at the bottom of the curl.",
+      "score_weight": 1.0,
+      "score_tolerance": 20
     }
   }
 }
