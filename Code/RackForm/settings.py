@@ -1,8 +1,4 @@
-"""Shared system-wide defaults for RackForm.
-
-Exercise-specific thresholds, endpoint targets, state transitions and alert
-patterns belong in their respective JSON definitions rather than here.
-"""
+"""Shared system-wide defaults for RackForm."""
 
 # Measurement timing. Threshold dropout handling and scoring coverage must use
 # exactly the same limit, so this is deliberately defined only once.

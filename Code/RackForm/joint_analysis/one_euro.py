@@ -1,7 +1,8 @@
 import math
 import time
-
+from number_validation import number, positive_number, non_negative_number
 from settings import (
+    MAX_SAMPLE_GAP_SECONDS,
     ONE_EURO_BETA,
     ONE_EURO_D_CUTOFF_HZ,
     ONE_EURO_MIN_CUTOFF_HZ,
@@ -33,24 +34,10 @@ class OneEuroFilter:
         min_cutoff_freq=ONE_EURO_MIN_CUTOFF_HZ,
         d_cutoff_freq=ONE_EURO_D_CUTOFF_HZ
     ):
-        try:
-            beta = float(beta)
-            min_cutoff_freq = float(min_cutoff_freq)
-            d_cutoff_freq = float(d_cutoff_freq)
-        except (TypeError, ValueError) as error:
-            raise ValueError("Filter parameters must be numbers") from error
 
-        if not math.isfinite(beta) or beta < 0:
-            raise ValueError("beta must be finite and non-negative")
-        if (
-            not math.isfinite(min_cutoff_freq)
-            or not math.isfinite(d_cutoff_freq)
-            or min_cutoff_freq <= 0
-            or d_cutoff_freq <= 0
-        ):
-            raise ValueError(
-                "Cutoff frequencies must be finite and positive"
-            )
+        beta = non_negative_number(beta, "beta")
+        min_cutoff_freq = positive_number(min_cutoff_freq, "minimum cutoff frequency")
+        d_cutoff_freq = positive_number(d_cutoff_freq, "derived cutoff frequency")
 
         self.min_cutoff_freq = min_cutoff_freq
         self.beta = beta
@@ -66,7 +53,11 @@ class OneEuroFilter:
 
     def smooth(self, angle, timestamp=None):
         """Filter an angle using the measured interval between samples."""
-        angle = float(angle)
+        if angle is None or isinstance(angle, bool):
+            self.reset()
+            return None
+        
+        angle = number(angle, 'Angle')
         if not math.isfinite(angle):
             self.reset()
             return None
@@ -74,15 +65,8 @@ class OneEuroFilter:
         if timestamp is None:
             timestamp = time.monotonic()
         else:
-            try:
-                timestamp = float(timestamp)
-            except (TypeError, ValueError) as error:
-                self.reset()
-                raise ValueError("Filter timestamp must be numeric") from error
-            if not math.isfinite(timestamp):
-                self.reset()
-                raise ValueError("Filter timestamp must be finite")
-
+            timestamp = number(timestamp, 'timestamp')
+            
         # Use the first valid measurement as the initial filter value.
         if self.previous_timestamp is None:
             self.previous_raw = angle
@@ -92,10 +76,10 @@ class OneEuroFilter:
             return angle
 
         sampling_period = timestamp - self.previous_timestamp
-        if sampling_period <= 0:
-            # A duplicate or backwards timestamp invalidates filter
-            # history; initialise again rather than creating an
-            # artificially huge derivative.
+        if sampling_period <= 0 or sampling_period > MAX_SAMPLE_GAP_SECONDS:
+            # A duplicate, backwards, or excessively late sample must not
+            # inherit stale filter history. The current valid angle becomes
+            # the new baseline, matching threshold/scoring dropout rules.
             self.reset()
             self.previous_raw = angle
             self.previous_filtered = angle

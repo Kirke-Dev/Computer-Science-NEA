@@ -22,15 +22,17 @@ class Exercise:
         self.name = name
         self.id = ex_id
         self.state_machine = RepStateMachine(
-            state_machine["start_phase"],
-            state_machine["min_rep_duration"],
-            state_machine["states"]
+            state_machine.get("start_phase"),
+            state_machine.get("min_rep_duration"),
+            state_machine.get("states"),
+            state_machine.get("guard_hysteresis_degrees", 5.0),
+            state_machine.get("phase_timeout_seconds", 0),
         )
         self.angles = [
             Angle(
                 angle_name,
-                values["start_value"],
-                values["landmarks"],
+                values.get("start_value"),
+                values.get("landmarks"),
                 values.get("min_visibility", MIN_LANDMARK_VISIBILITY)
             )
             for angle_name, values in angles.items()
@@ -64,8 +66,7 @@ class Exercise:
             for endpoint_name, values in endpoint_definitions.items()
         ]
 
-        # Catch misspelled angle references during loading rather
-        # than silently producing unscoreable criteria at runtime.
+        # Catch misspelled angle references 
         angle_names = {angle.name for angle in self.angles}
         self.state_machine.validate_angle_names(angle_names)
         for criterion in self.thresholds + self.endpoints:
@@ -100,7 +101,11 @@ class Exercise:
 
     @property
     def rep_count(self):
-        return len(self.state_machine.reps)
+        return self.state_machine.rep_count
+
+    @property
+    def attempt_count(self):
+        return self.state_machine.attempt_count
 
     def update_state_machine(self, angle_values, timestamp=None):
         """Update the state machine and return any repetition event."""

@@ -1,5 +1,4 @@
-import math
-
+from number_validation import finite_number
 
 class Endpoint:
     """Store the target position and scoring rules for one rep endpoint."""
@@ -20,9 +19,10 @@ class Endpoint:
         if target_type not in ("min", "max"):
             raise ValueError("Endpoint target_type must be 'min' or 'max'")
 
-        self.__target = self.__finite_number(target, "Endpoint target")
-        self.__score_weight = self.__finite_number(
-            score_weight, "Endpoint score weight"
+        self.__target = finite_number(target, "Endpoint target")
+        self.__score_weight = finite_number(
+            score_weight,
+            "Endpoint score weight",
         )
         if self.__score_weight < 0:
             raise ValueError("Endpoint score weight must be non-negative")
@@ -30,8 +30,9 @@ class Endpoint:
         if score_tolerance is None:
             self.__score_tolerance = None
         else:
-            self.__score_tolerance = self.__finite_number(
-                score_tolerance, "Endpoint score tolerance"
+            self.__score_tolerance = finite_number(
+                score_tolerance,
+                "Endpoint score tolerance",
             )
             if self.__score_tolerance <= 0:
                 raise ValueError("Endpoint score tolerance must be positive")
@@ -46,18 +47,6 @@ class Endpoint:
         self.__measurement = measurement
         self.__target_type = target_type
         self.__message = message
-
-    @staticmethod
-    def __finite_number(value, label):
-        """Convert a value to a finite float or raise a error."""
-        try:
-            number = float(value)
-        except (TypeError, ValueError) as error:
-            raise ValueError(f"{label} must be a number") from error
-
-        if not math.isfinite(number):
-            raise ValueError(f"{label} must be finite")
-        return number
 
     def get_name(self):
         return self.__name

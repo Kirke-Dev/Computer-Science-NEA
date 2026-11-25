@@ -63,7 +63,9 @@
           ]
         ]
       }
-    }
+    },
+    "guard_hysteresis_degrees": 5.0,
+    "phase_timeout_seconds": 0
   },
   "thresholds": {
     "example_continuous_threshold": {

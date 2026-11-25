@@ -48,7 +48,7 @@ class Analyser:
         """Run pose estimation on an RGB frame."""
         self.__results = self.__model.process(rgb_frame)
 
-    def get_angle_values(self):
+    def get_angle_values(self, timestamp=None):
         """Calculate filtered 3D angles from MediaPipe world landmarks.
 
         Normalised image landmarks are used only for visibility checks. A
@@ -61,7 +61,7 @@ class Analyser:
             "pose_world_landmarks",
             None
         )
-        sample_time = time.monotonic()
+        sample_time = time.monotonic() if timestamp is None else timestamp
 
         for index, angle in enumerate(self.__angles):
             filtered_value = None
@@ -88,11 +88,10 @@ class Analyser:
                         raw_value,
                         sample_time
                     )
-                else:
-                    self.__filters[index].reset()
-            else:
-                # Do not carry stale filter values through missing landmarks.
-                self.__filters[index].reset()
+            # If a measurement is missing, return None but retain the filter's
+            # internal history. The next valid sample will either bridge a
+            # short gap using its real elapsed time or reinitialise itself when
+            # the gap exceeds MAX_SAMPLE_GAP_SECONDS. No stale angle is emitted.
 
             self.__stored_angles[angle.name] = filtered_value
 

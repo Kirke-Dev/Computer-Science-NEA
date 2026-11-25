@@ -58,10 +58,10 @@
       "idle": {
         "guard_groups": [
           [
-            "left_arm > 140"
+            "left_arm > 145"
           ],
           [
-            "right_arm > 140"
+            "right_arm > 145"
           ]
         ]
       },
@@ -95,7 +95,9 @@
           ]
         ]
       }
-    }
+    },
+    "guard_hysteresis_degrees": 5.0,
+    "phase_timeout_seconds": 0
   },
   "thresholds": {
     "threshold_1": {
@@ -103,14 +105,18 @@
       "value": 150,
       "type": "min",
       "message": "Keep your torso upright; avoid excessive leaning",
-      "severity": "FORM"
+      "severity": "FORM",
+      "hysteresis": 3,
+      "trigger_delay": 0.2
     },
     "threshold_2": {
       "angle_name": "right_back",
       "value": 150,
       "type": "min",
       "message": "Keep your torso upright; avoid excessive leaning",
-      "severity": "FORM"
+      "severity": "FORM",
+      "hysteresis": 3,
+      "trigger_delay": 0.2
     },
     "threshold_3": {
       "angle_name": "left_upper_arm",

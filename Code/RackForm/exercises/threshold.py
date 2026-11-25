@@ -3,7 +3,7 @@ import math
 import time
 
 from settings import MAX_SAMPLE_GAP_SECONDS
-
+from number_validation import finite_number
 
 class Threshold:
     """Monitor a continuous form condition with hysteresis and dwell time."""
@@ -23,16 +23,10 @@ class Threshold:
         if type_of not in ("min", "max"):
             raise ValueError("Threshold type must be 'min' or 'max'")
 
-        self.__value = self.__finite_number(value, "Threshold value")
-        self.__hysteresis = self.__finite_number(
-            hysteresis, "Hysteresis"
-        )
-        self.__trigger_delay = self.__finite_number(
-            trigger_delay, "Trigger delay"
-        )
-        self.__score_weight = self.__finite_number(
-            score_weight, "Score weight"
-        )
+        self.__value = finite_number(value, "Threshold value")
+        self.__hysteresis = finite_number(hysteresis, "Hysteresis")
+        self.__trigger_delay = finite_number(trigger_delay, "Trigger delay")
+        self.__score_weight = finite_number(score_weight, "Score weight")
 
         if self.__hysteresis < 0:
             raise ValueError("Hysteresis must be non-negative")
@@ -54,19 +48,6 @@ class Threshold:
 
         # Timestamp of the most recent valid angle measurement.
         self.__last_available_time = None
-
-    @staticmethod
-    def __finite_number(value, label):
-        """Convert a value to a finite float or raise a clear error."""
-        try:
-            number = float(value)
-        except (TypeError, ValueError) as error:
-            raise ValueError(f"{label} must be a number") from error
-
-        if not math.isfinite(number):
-            raise ValueError(f"{label} must be finite")
-
-        return number
 
     def get_name(self):
         return self.__name
@@ -106,18 +87,17 @@ class Threshold:
         """Return the raw threshold comparison without changing its state."""
         if angle_val is None:
             return False
-
         if self.__type == "min":
             return angle_val < self.__value
-
-        return angle_val > self.__value
+        elif self.__type == "max":
+            return angle_val > self.__value
 
     def __cleared(self, angle_val):
         """Check whether the angle crossed the hysteresis reset limit."""
         if self.__type == "min":
             return angle_val >= self.__value + self.__hysteresis
-
-        return angle_val <= self.__value - self.__hysteresis
+        elif self.__type == "max":
+            return angle_val <= self.__value - self.__hysteresis
 
     def reset(self):
         """Clear pending and active state after a prolonged dropout."""
@@ -137,10 +117,9 @@ class Threshold:
         violation tracker remains responsible for excluding unobserved
         time from the form score.
         """
-        current_time = (
-            time.monotonic()
-            if timestamp is None
-            else self.__finite_number(timestamp, "Threshold timestamp")
+        current_time = finite_number(
+            time.monotonic() if timestamp is None else timestamp,
+            "Threshold timestamp",
         )
 
         # Prevent a backwards timestamp from corrupting the dwell timer.
@@ -150,10 +129,15 @@ class Threshold:
         ):
             self.reset()
 
-        # Validate the incoming angle.
+        # Validate the incoming angle. Booleans must match the shared
+        # measurement adapter's treatment and are not numeric joint angles.
+        if isinstance(angle_val, bool):
+            angle_val = None
+
         try:
-            angle_val = float(angle_val)
-        except (TypeError, ValueError):
+            if angle_val is not None:
+                angle_val = float(angle_val)
+        except (TypeError, ValueError, OverflowError):
             angle_val = None
 
         if angle_val is not None and not math.isfinite(angle_val):
@@ -163,8 +147,7 @@ class Threshold:
         if angle_val is None:
             self.__is_available = False
 
-            # Preserve state only while the gap remains within the same
-            # limit used by MeasurementTracker and FormScorer.
+            # Preserve state only while the gap remains within the same limit used by MeasurementTracker and FormScorer.
             if (
                 self.__last_available_time is None
                 or current_time - self.__last_available_time
@@ -173,14 +156,9 @@ class Threshold:
                 self.reset()
 
             # Keep an already-active warning alive through a brief dropout.
-            # The scoring tracker still sees available=False and excludes
-            # the unobserved interval from the form penalty.
             return self.__is_active
-
-        # A valid measurement has resumed.
-        #
-        # If the gap was too long, discard the old threshold state before
-        # processing this measurement as a fresh observation.
+        
+        # If the gap was too long, discard the old threshold state
         if (
             self.__last_available_time is not None
             and current_time - self.__last_available_time
