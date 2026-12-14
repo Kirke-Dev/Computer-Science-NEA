@@ -1,2 +1,5 @@
-import math
-print(math.isfinite(None))
+var = 'hello'
+message = ('he says', var)
+print(message)
+var = 'bye'
+print(message)

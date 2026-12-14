@@ -146,6 +146,7 @@ class RepStateMachine:
         return angle_value < limit - margin
 
     def __enter_state(self, new_state, timestamp):
+        """"""
         previous_state = self.current_state
         event = None
 
@@ -218,6 +219,14 @@ class RepStateMachine:
         self.__check_timestamp_order(current_time)
         self.last_timestamp = current_time
         return self.__record_incomplete(current_time, reason)
+
+    def reset(self):
+        """Reset all repetition state ready for a new set."""
+        self.current_state = "idle"
+        self.reps.clear()
+        self.state_entry_time = None
+        self.rep_start_time = None
+        self.last_timestamp = None
 
     def update(self, angles: dict, timestamp=None):
         """Advance one phase, recording completed or timed-out repetitions."""

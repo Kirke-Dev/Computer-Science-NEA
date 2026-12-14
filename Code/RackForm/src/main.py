@@ -223,7 +223,7 @@ def test_analyser(exercise):
 
     analyser = Analyser(
         FakePoseModel(),
-        exercise.angles
+        exercise
     )
     analyser.update_results(None)
     angle_values = analyser.get_angle_values()
@@ -245,7 +245,7 @@ def test_analyser(exercise):
     no_pose_model = FakePoseModel(pose_detected=False)
     no_pose_analyser = Analyser(
         no_pose_model,
-        exercise.angles
+        exercise
     )
     no_pose_analyser.update_results(None)
     missing_values = no_pose_analyser.get_angle_values()
@@ -259,7 +259,7 @@ def test_analyser(exercise):
         FakePoseModel(
             visibility=MIN_LANDMARK_VISIBILITY - 0.01
         ),
-        exercise.angles
+        exercise
     )
     low_confidence_analyser.update_results(None)
     low_confidence_values = (
@@ -996,7 +996,7 @@ def run_live(
 
         analyser = Analyser(
             pose_model,
-            exercise.angles,
+            exercise,
             filter_beta=filter_beta,
             filter_min_cutoff=filter_min_cutoff
         )

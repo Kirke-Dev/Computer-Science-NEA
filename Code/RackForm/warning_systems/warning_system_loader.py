@@ -14,7 +14,7 @@ def parse_warning_file(file):
     return file["alert_values"], file["alert_patterns"]
 
 
-def load_warning_systems(filename):
+def load_warning_systems(filename = 'alert.json'):
     """Load and return a configured WarningSystem instance."""
     alerts_file = load_file(filename)
     parsed_file = parse_warning_file(alerts_file)

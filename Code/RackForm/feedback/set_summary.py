@@ -1,4 +1,3 @@
-
 import math
 
 GRADES = ((90.0, "A*"),

@@ -15,13 +15,13 @@ class Analyser:
     def __init__(
         self,
         model,
-        angles,
+        exercise,
         filter_beta=ONE_EURO_BETA,
         filter_min_cutoff=ONE_EURO_MIN_CUTOFF_HZ,
         filter_d_cutoff=ONE_EURO_D_CUTOFF_HZ
     ):
         self.__model = model
-        self.__angles = angles
+        self.__angles = exercise.angles
         self.__results = None
         self.__stored_angles = {
             angle.name: angle.get_start_value()
@@ -88,11 +88,16 @@ class Analyser:
                         raw_value,
                         sample_time
                     )
-            # If a measurement is missing, return None but retain the filter's
-            # internal history. The next valid sample will either bridge a
-            # short gap using its real elapsed time or reinitialise itself when
-            # the gap exceeds MAX_SAMPLE_GAP_SECONDS. No stale angle is emitted.
+            # If a measurement is missing, return None but retain the filters internal history.
 
             self.__stored_angles[angle.name] = filtered_value
 
         return self.__stored_angles.copy()
+
+    def reset(self):
+        """resets the filters and results of the analyser for a new set"""
+        self.__results = None
+        self.__stored_angles = {angle.name: None for angle in self.__angles}
+        for fil in self.__filters:
+            fil.reset()
+

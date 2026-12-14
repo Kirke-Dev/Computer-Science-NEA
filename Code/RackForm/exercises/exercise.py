@@ -65,6 +65,8 @@ class Exercise:
             )
             for endpoint_name, values in endpoint_definitions.items()
         ]
+        if len(self.endpoints) == 0:
+            self.endpoints = None
 
         # Catch misspelled angle references 
         angle_names = {angle.name for angle in self.angles}
@@ -110,3 +112,15 @@ class Exercise:
     def update_state_machine(self, angle_values, timestamp=None):
         """Update the state machine and return any repetition event."""
         return self.state_machine.update(angle_values, timestamp)
+
+    def reset_for_set(self):
+        """Reset repetition and threshold state for a new set."""
+        self.state_machine.reset()
+
+        for threshold in self.thresholds:
+            threshold.reset()
+
+
+    def abort_rep(self, timestamp=None, reason="manual_set_end"):
+        """Abort the active repetition and retain it as incomplete."""
+        return self.state_machine.abort(timestamp, reason)

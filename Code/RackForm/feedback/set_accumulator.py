@@ -2,12 +2,7 @@ import math
 
 
 class SetFeedbackAccumulator:
-    """Maintain running set statistics and recurring form issues.
-
-    Each completed repetition is consumed immediately. Only aggregate counts,
-    sums and one entry per distinct feedback message are retained. Summary
-    calculations are deliberately handled by the separate set_summary module.
-    """
+    """Maintain running set statistics and recurring form issues."""
 
     def __init__(self):
         self.reset()

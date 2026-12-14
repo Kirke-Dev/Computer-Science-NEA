@@ -22,7 +22,7 @@ class WarningSystem:
 
     @staticmethod
     def _threshold_key(threshold):
-        """Return a stable identity for an individual threshold issue."""
+        """Return an identity for an individual threshold issue."""
         severity = threshold.get_severity()
 
         try:
@@ -82,9 +82,7 @@ class WarningSystem:
             selected = self._prioritise(thresholds)
 
         else:
-            current_rank = self.alert_values[
-                current_threshold.get_severity()
-            ]
+            current_rank = self.alert_values[current_threshold.get_severity()]
 
             higher_priority = [
                 threshold
