@@ -5,3 +5,4 @@ gpiozero
 RPLCD
 neopixel
 board
+pyttsx3 == 2.98

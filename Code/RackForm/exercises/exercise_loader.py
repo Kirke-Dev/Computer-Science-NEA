@@ -5,7 +5,7 @@ from .exercise import Exercise
 
 def load_file(filename):
     """Read and return an exercise JSON file."""
-    filename = filename + '.json'
+    #filename = filename + '.json'
     with open(filename, encoding="utf-8") as file:
         return json.load(file)
 
